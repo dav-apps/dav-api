@@ -150,15 +150,17 @@ export function createStripeWebhook(dependencies: AppDependencies) {
 						}
 					).shipping_details
 				const name =
-					shippingDetails?.name ?? checkoutSession.customer_details?.name
-				const email = checkoutSession.customer_details?.email
-				const phone = checkoutSession.customer_details?.phone
-				const city = shippingDetails?.address?.city
-				const country = shippingDetails?.address?.country
-				const line1 = shippingDetails?.address?.line1
-				const line2 = shippingDetails?.address?.line2
-				const postalCode = shippingDetails?.address?.postal_code
-				const state = shippingDetails?.address?.state
+					shippingDetails?.name ??
+					checkoutSession.customer_details?.name ??
+					null
+				const email = checkoutSession.customer_details?.email ?? null
+				const phone = checkoutSession.customer_details?.phone ?? null
+				const city = shippingDetails?.address?.city ?? null
+				const country = shippingDetails?.address?.country ?? null
+				const line1 = shippingDetails?.address?.line1 ?? null
+				const line2 = shippingDetails?.address?.line2 ?? null
+				const postalCode = shippingDetails?.address?.postal_code ?? null
+				const state = shippingDetails?.address?.state ?? null
 
 				// Try to find an existing shipping address with these values
 				let shippingAddress = await prisma.shippingAddress.findFirst({

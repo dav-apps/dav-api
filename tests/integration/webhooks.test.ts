@@ -330,3 +330,38 @@ it.each([
 		subscriptionStatus: type === "customer.subscription.updated" ? 1 : 0
 	})
 })
+
+it("does not reuse a complete address of the user for a checkout without shipping address", async () => {
+	const { h, t } = s
+	const { value, order } = await orderEvent()
+	// An earlier order of the user with a complete shipping address
+	await h.prisma.shippingAddress.create({
+		data: {
+			userId: t.owner.id,
+			name: "Test",
+			email: t.owner.email,
+			city: "Berlin",
+			country: "DE",
+			line1: "Test 1",
+			postalCode: "12345"
+		}
+	})
+	const object = value.data.object as Record<string, any>
+	delete object.collected_information
+	object.customer_details = { name: "Test", email: t.owner.email, phone: null }
+
+	await deliver(value).expect(200)
+
+	const { shippingAddress } = await h.prisma.order.findUniqueOrThrow({
+		where: { id: order.id },
+		include: { shippingAddress: true }
+	})
+	expect(shippingAddress).toMatchObject({
+		name: "Test",
+		email: t.owner.email,
+		line1: null,
+		city: null,
+		postalCode: null
+	})
+	expect(await h.prisma.shippingAddress.count()).toBe(2)
+})

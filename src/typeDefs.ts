@@ -193,6 +193,7 @@ export const typeDefs = `#graphql
 			productName: String!
 			productImage: String!
 			shippingRate: ShippingRate
+			collectShippingAddress: Boolean
 			successUrl: String!
 			cancelUrl: String!
 		): CheckoutSession

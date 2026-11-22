@@ -149,7 +149,8 @@ export function createStripeWebhook(dependencies: AppDependencies) {
 							shipping_details?: ShippingDetails | null
 						}
 					).shipping_details
-				const name = shippingDetails?.name
+				const name =
+					shippingDetails?.name ?? checkoutSession.customer_details?.name
 				const email = checkoutSession.customer_details?.email
 				const phone = checkoutSession.customer_details?.phone
 				const city = shippingDetails?.address?.city

@@ -118,6 +118,7 @@ export async function createPaymentCheckoutSession(
 			name: string
 			price: number
 		}
+		collectShippingAddress?: boolean
 		successUrl: string
 		cancelUrl: string
 	},
@@ -215,7 +216,6 @@ export async function createPaymentCheckoutSession(
 	// Create the Stripe checkout session
 	let sessionCreateParams: Stripe.Checkout.SessionCreateParams = {
 		customer: user.stripeCustomerId,
-		shipping_address_collection: { allowed_countries: ["DE"] },
 		phone_number_collection: { enabled: true },
 		mode: "payment",
 		line_items: [
@@ -242,6 +242,12 @@ export async function createPaymentCheckoutSession(
 		},
 		success_url: args.successUrl,
 		cancel_url: args.cancelUrl
+	}
+
+	if (args.collectShippingAddress ?? true) {
+		sessionCreateParams.shipping_address_collection = {
+			allowed_countries: ["DE"]
+		}
 	}
 
 	if (args.shippingRate != null) {

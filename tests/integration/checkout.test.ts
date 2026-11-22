@@ -161,3 +161,33 @@ it("creates only free purchases and lists them for their purchaser", async () =>
 	)
 	expect(result.data.listPurchasesOfTableObject).toEqual({ total: 0 })
 })
+
+it("collects the shipping address by default and skips it if collectShippingAddress is false", async () => {
+	const { h, t } = s
+	const { object, create } = await product()
+	const mutation = `mutation($uuid: String!, $collect: Boolean) {
+		createPaymentCheckoutSession(tableObjectUuid: $uuid, type: ORDER,
+		productName: "A book", productImage: "https://example.test/cover.png", collectShippingAddress: $collect,
+		successUrl: "https://example.test/success", cancelUrl: "https://example.test/cancel") { url }
+	}`
+
+	expect(
+		(await h.execute(mutation, { uuid: object.uuid }, t.session.token)).errors
+	).toBeUndefined()
+	expect(create.mock.calls[0][0]).toMatchObject({
+		shipping_address_collection: { allowed_countries: ["DE"] }
+	})
+
+	expect(
+		(
+			await h.execute(
+				mutation,
+				{ uuid: object.uuid, collect: false },
+				t.session.token
+			)
+		).errors
+	).toBeUndefined()
+	expect(create.mock.calls[1][0]).not.toHaveProperty(
+		"shipping_address_collection"
+	)
+})

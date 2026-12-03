@@ -20,6 +20,7 @@ export const typeDefs = `#graphql
 		): UserSnapshotList!
 		retrieveUser: User
 		retrieveUserById(id: Int!): User
+		isEmailInUse(email: String!): Boolean!
 		retrieveDev: Dev
 		retrieveTable(name: String!): Table
 		retrieveTableObject(uuid: String!): TableObject

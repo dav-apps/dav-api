@@ -96,6 +96,39 @@ export async function retrieveUserById(
 	})
 }
 
+export async function isEmailInUse(
+	parent: any,
+	args: {
+		email: string
+	},
+	context: ResolverContext
+): Promise<boolean> {
+	const authToken = context.authorization
+
+	if (authToken == null) {
+		throwApiError(apiErrors.notAuthenticated)
+	}
+
+	// Get the dev
+	const dev = await getDevByAuthToken(authToken, context.prisma)
+
+	if (dev == null) {
+		throwApiError(apiErrors.authenticationFailed)
+	}
+
+	// Only the dav website may check whether an email is registered
+	if (dev.id != BigInt(1)) {
+		throwApiError(apiErrors.actionNotAllowed)
+	}
+
+	const user = await context.prisma.user.findFirst({
+		where: { email: { equals: args.email.trim(), mode: "insensitive" } },
+		select: { id: true }
+	})
+
+	return user != null
+}
+
 export async function createUser(
 	parent: any,
 	args: {

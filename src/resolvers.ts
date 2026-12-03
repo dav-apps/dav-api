@@ -27,6 +27,7 @@ export const resolvers = {
 		listUserSnapshots: userSnapshotResolvers.listUserSnapshots,
 		retrieveUser: userResolvers.retrieveUser,
 		retrieveUserById: userResolvers.retrieveUserById,
+		isEmailInUse: userResolvers.isEmailInUse,
 		retrieveDev: devResolvers.retrieveDev,
 		retrieveTable: tableResolvers.retrieveTable,
 		retrieveTableObject: tableObjectResolvers.retrieveTableObject,

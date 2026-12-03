@@ -185,3 +185,30 @@ it("allows renewal of an expired session and logout invalidates it", async () =>
 		})
 	).toBeNull()
 })
+
+it("checks whether an email is in use, case-insensitively, for the first dev only", async () => {
+	const { owner, dev, admin } = tenants
+	const query = `query($email: String!) { isEmailInUse(email: $email) }`
+	const known = await harness.execute(
+		query,
+		{ email: ` ${owner.email.toUpperCase()} ` },
+		developerToken(admin)
+	)
+	expect(known.errors).toBeUndefined()
+	expect(known.data.isEmailInUse).toBe(true)
+	const unknown = await harness.execute(
+		query,
+		{ email: "nobody@example.com" },
+		developerToken(admin)
+	)
+	expect(unknown.errors).toBeUndefined()
+	expect(unknown.data.isEmailInUse).toBe(false)
+	const otherDev = await harness.execute(
+		query,
+		{ email: owner.email },
+		developerToken(dev)
+	)
+	expect(otherDev.errors?.[0].extensions.code).toBe("ACTION_NOT_ALLOWED")
+	const anonymous = await harness.execute(query, { email: owner.email })
+	expect(anonymous.errors?.[0].extensions.code).toBe("NOT_AUTHENTICATED")
+})

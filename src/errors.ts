@@ -89,20 +89,27 @@ export const apiErrors = {
 		message: "User does not exist",
 		status: 404
 	},
-	googleLoginNotAvailable: {
-		code: "GOOGLE_LOGIN_NOT_AVAILABLE",
-		message: "The login with Google is not available",
+	identityProviderNotAvailable: {
+		code: "IDENTITY_PROVIDER_NOT_AVAILABLE",
+		message: "The login with this identity provider is not available",
 		status: 503
 	},
-	googleIdTokenInvalid: {
-		code: "GOOGLE_ID_TOKEN_INVALID",
-		message: "The Google id token is invalid",
+	idTokenInvalid: {
+		code: "ID_TOKEN_INVALID",
+		message: "The id token is invalid",
 		status: 401
 	},
-	googleEmailNotVerified: {
-		code: "GOOGLE_EMAIL_NOT_VERIFIED",
-		message: "The email of the Google account is not verified",
+	identityEmailNotVerified: {
+		code: "IDENTITY_EMAIL_NOT_VERIFIED",
+		message:
+			"The email of the account at the identity provider is not verified",
 		status: 400
+	},
+	userIdentityAlreadyLinked: {
+		code: "USER_IDENTITY_ALREADY_LINKED",
+		message:
+			"The account at the identity provider is already linked to another user",
+		status: 409
 	},
 	sessionDoesNotExist: {
 		code: "SESSION_DOES_NOT_EXIST",

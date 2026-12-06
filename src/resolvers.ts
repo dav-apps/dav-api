@@ -6,6 +6,7 @@ import * as devResolvers from "./resolvers/dev.js"
 import * as providerResolvers from "./resolvers/provider.js"
 import * as userResolvers from "./resolvers/user.js"
 import * as sessionResolvers from "./resolvers/session.js"
+import * as userIdentityResolvers from "./resolvers/userIdentity.js"
 import * as tableResolvers from "./resolvers/table.js"
 import * as tableObjectResolvers from "./resolvers/tableObject.js"
 import * as tableObjectPriceResolvers from "./resolvers/tableObjectPrice.js"
@@ -53,11 +54,13 @@ export const resolvers = {
 		resetEmailOfUser: userResolvers.resetEmailOfUser,
 		setPasswordOfUser: userResolvers.setPasswordOfUser,
 		createSession: sessionResolvers.createSession,
-		createSessionWithGoogle: sessionResolvers.createSessionWithGoogle,
+		createSessionWithIdentityProvider:
+			sessionResolvers.createSessionWithIdentityProvider,
 		createSessionFromAccessToken:
 			sessionResolvers.createSessionFromAccessToken,
 		renewSession: sessionResolvers.renewSession,
 		deleteSession: sessionResolvers.deleteSession,
+		createUserIdentity: userIdentityResolvers.createUserIdentity,
 		updateApp: appResolvers.updateApp,
 		createTableObject: tableObjectResolvers.createTableObject,
 		updateTableObject: tableObjectResolvers.updateTableObject,
@@ -115,6 +118,9 @@ export const resolvers = {
 	},
 	Provider: {
 		id: providerResolvers.id
+	},
+	UserIdentity: {
+		id: userIdentityResolvers.id
 	},
 	Table: {
 		id: tableResolvers.id,

@@ -8,7 +8,11 @@ import webPush from "web-push"
 import type { AddressInfo } from "node:net"
 import { createApp } from "./src/app.js"
 import { createFileService } from "./src/utils/files.js"
-import { createGoogleIdTokenVerifierFromEnv } from "./src/utils/googleAuth.js"
+import {
+	createAppleIdTokenVerifier,
+	createGoogleIdTokenVerifier,
+	parseClientIds
+} from "./src/utils/idTokens.js"
 import { getSpacesBucketName } from "./src/utils.js"
 import { setupTasks } from "./src/tasks.js"
 import { createPrismaClient } from "./src/prisma.js"
@@ -50,6 +54,9 @@ const redis = createRedisClient({
 			: redisDatabase
 })
 redis.on("error", err => console.log("Redis Client Error", err))
+const googleClientIds = parseClientIds(process.env.GOOGLE_CLIENT_IDS)
+const appleClientIds = parseClientIds(process.env.APPLE_CLIENT_IDS)
+
 let application: Awaited<ReturnType<typeof createApp>>
 let stopTasks: (() => void) | undefined
 let closing: Promise<void> | undefined
@@ -95,8 +102,13 @@ try {
 		webhookHttp: axios.create(),
 		stripeWebhookSecret: process.env.STRIPE_WEBHOOKS_SECRET,
 		googleIdTokenVerifier:
-			createGoogleIdTokenVerifierFromEnv(process.env.GOOGLE_CLIENT_IDS) ??
-			undefined
+			googleClientIds.length > 0
+				? createGoogleIdTokenVerifier(googleClientIds)
+				: undefined,
+		appleIdTokenVerifier:
+			appleClientIds.length > 0
+				? createAppleIdTokenVerifier(appleClientIds)
+				: undefined
 	})
 	if (process.env.ENV == "production") {
 		webPush.setVapidDetails(

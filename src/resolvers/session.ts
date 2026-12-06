@@ -2,8 +2,11 @@ import bcrypt from "bcrypt"
 import { createId } from "@paralleldrive/cuid2"
 import { ResolverContext, SessionResult } from "../types.js"
 import { apiErrors } from "../errors.js"
-import type { GoogleIdentity } from "../utils/googleAuth.js"
-import { findOrCreateGoogleUser } from "../utils/googleUsers.js"
+import type { IdentityProvider } from "../prisma.js"
+import {
+	findOrCreateUserForIdentity,
+	verifyIdToken
+} from "../utils/userIdentities.js"
 import {
 	throwApiError,
 	getDevByAuthToken,
@@ -139,10 +142,13 @@ export async function createSession(
 	return result
 }
 
-export async function createSessionWithGoogle(
+export async function createSessionWithIdentityProvider(
 	parent: any,
 	args: {
+		provider: IdentityProvider
 		idToken: string
+		nonce?: string
+		firstName?: string
 		appId: number
 		apiKey: string
 		deviceName?: string
@@ -166,10 +172,6 @@ export async function createSessionWithGoogle(
 	// Make sure the dev is the first dev
 	if (dev.id != BigInt(1)) {
 		throwApiError(apiErrors.actionNotAllowed)
-	}
-
-	if (context.googleIdTokenVerifier == null) {
-		throwApiError(apiErrors.googleLoginNotAvailable)
 	}
 
 	const deviceName = args.deviceName?.substring(0, 30) ?? null
@@ -197,16 +199,22 @@ export async function createSessionWithGoogle(
 		throwApiError(apiErrors.actionNotAllowed)
 	}
 
-	// Verify the id token with the public keys of Google
-	let identity: GoogleIdentity
+	const identity = await verifyIdToken(
+		context,
+		args.provider,
+		args.idToken,
+		args.nonce
+	)
 
-	try {
-		identity = await context.googleIdTokenVerifier.verify(args.idToken)
-	} catch {
-		throwApiError(apiErrors.googleIdTokenInvalid)
-	}
-
-	const userId = await findOrCreateGoogleUser(context.prisma, identity)
+	// Apple sends the name only to the client and only at the first login
+	const userId = await findOrCreateUserForIdentity(
+		context.prisma,
+		args.provider,
+		{
+			...identity,
+			firstName: identity.firstName ?? args.firstName ?? null
+		}
+	)
 
 	// Create the session
 	const session = await context.prisma.session.create({

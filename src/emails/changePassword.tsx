@@ -1,28 +1,24 @@
-import * as React from "react"
-import { Html, Body, Text } from "@react-email/components"
-import { Logo } from "./components.js"
+import { ActionButton, EmailLayout, Paragraph } from "./components.js"
 
 export default function Email(props: { name: string; link: string }) {
 	const name = props.name ?? "Name"
 	const link = props.link ?? "https://dav-apps.tech/"
 
 	return (
-		<Html>
-			<Body>
-				<Logo />
-
-				<Text style={{ marginBottom: "8px" }}>Hi {name},</Text>
-				<Text style={{ marginTop: "0", marginBottom: "0" }}>
-					Click the following link to confirm your new password:
-					<br />
-					<a href={link} target="_blank">
-						Confirm your password
-					</a>
-				</Text>
-
-				<Text style={{ marginBottom: "8px" }}>Kind regards</Text>
-				<Text style={{ marginTop: "0" }}>The dav team</Text>
-			</Body>
-		</Html>
+		<EmailLayout
+			preview="Confirm the new password of your dav account."
+			heading="Confirm your new password"
+		>
+			<Paragraph>Hi {name},</Paragraph>
+			<Paragraph>
+				you've changed the password of your dav account. Please confirm the
+				new password to use it from now on.
+			</Paragraph>
+			<ActionButton href={link}>Confirm password</ActionButton>
+			<Paragraph muted>
+				If you didn't change your password, you can ignore this email. Your
+				current password stays the same.
+			</Paragraph>
+		</EmailLayout>
 	)
 }

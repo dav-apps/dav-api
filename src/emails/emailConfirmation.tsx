@@ -1,27 +1,19 @@
-import { Html, Body, Text } from "@react-email/components"
-import { Logo } from "./components.js"
+import { ActionButton, EmailLayout, Paragraph } from "./components.js"
 
 export default function Email(props: { name: string; link: string }) {
 	const name = props.name ?? "Name"
 	const link = props.link ?? "https://dav-apps.tech/"
 
 	return (
-		<Html>
-			<Body>
-				<Logo />
-
-				<Text style={{ marginBottom: "8px" }}>Welcome to dav, {name}!</Text>
-				<Text style={{ marginTop: "0", marginBottom: "0" }}>
-					Click the following link to confirm your email address:
-					<br />
-					<a href={link} target="_blank">
-						Confirm your email address
-					</a>
-				</Text>
-
-				<Text style={{ marginBottom: "8px" }}>Kind regards</Text>
-				<Text style={{ marginTop: "0" }}>The dav team</Text>
-			</Body>
-		</Html>
+		<EmailLayout
+			preview="Confirm your email address to finish setting up your dav account."
+			heading={`Welcome to dav, ${name}!`}
+		>
+			<Paragraph>
+				Thanks for signing up. Please confirm your email address so that
+				your account is ready to use.
+			</Paragraph>
+			<ActionButton href={link}>Confirm email address</ActionButton>
+		</EmailLayout>
 	)
 }

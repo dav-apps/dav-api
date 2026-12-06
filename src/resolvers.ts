@@ -48,12 +48,14 @@ export const resolvers = {
 		sendConfirmationEmailForUser: userResolvers.sendConfirmationEmailForUser,
 		sendPasswordResetEmailForUser:
 			userResolvers.sendPasswordResetEmailForUser,
+		sendLoginCodeEmailForUser: userResolvers.sendLoginCodeEmailForUser,
 		confirmUser: userResolvers.confirmUser,
 		saveNewEmailOfUser: userResolvers.saveNewEmailOfUser,
 		saveNewPasswordOfUser: userResolvers.saveNewPasswordOfUser,
 		resetEmailOfUser: userResolvers.resetEmailOfUser,
 		setPasswordOfUser: userResolvers.setPasswordOfUser,
 		createSession: sessionResolvers.createSession,
+		createSessionWithLoginCode: sessionResolvers.createSessionWithLoginCode,
 		createSessionWithIdentityProvider:
 			sessionResolvers.createSessionWithIdentityProvider,
 		createSessionFromAccessToken:

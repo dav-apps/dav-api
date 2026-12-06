@@ -445,6 +445,9 @@ model User {
   oldEmail                  String?                 @map("old_email") @db.VarChar
   newEmail                  String?                 @map("new_email") @db.VarChar
   newPassword               String?                 @map("new_password") @db.VarChar
+  loginCode                 String?                 @map("login_code") @db.VarChar
+  loginCodeExpiresAt        DateTime?               @map("login_code_expires_at") @db.Timestamp(6)
+  loginCodeAttempts         Int                     @default(0) @map("login_code_attempts")
   usedStorage               BigInt?                 @default(0) @map("used_storage")
   lastActive                DateTime?               @map("last_active") @db.Timestamp(6)
   stripeCustomerId          String?                 @map("stripe_customer_id") @db.VarChar

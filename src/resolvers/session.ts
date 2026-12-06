@@ -4,6 +4,7 @@ import { ResolverContext, SessionResult } from "../types.js"
 import { apiErrors } from "../errors.js"
 import type { IdentityProvider } from "../prisma.js"
 import { importGoogleProfileImage } from "../utils/profileImages.js"
+import { useLoginCode } from "../utils/loginCodes.js"
 import {
 	findOrCreateUserForIdentity,
 	verifyIdToken
@@ -254,6 +255,113 @@ export async function createSessionWithIdentityProvider(
 	}
 
 	return result
+}
+
+export async function createSessionWithLoginCode(
+	parent: any,
+	args: {
+		email: string
+		code: string
+		appId: number
+		apiKey: string
+		deviceName?: string
+		deviceOs?: string
+	},
+	context: ResolverContext
+): Promise<SessionResult> {
+	const authToken = context.authorization
+
+	if (authToken == null) {
+		throwApiError(apiErrors.notAuthenticated)
+	}
+
+	// Get the dev
+	const dev = await getDevByAuthToken(authToken, context.prisma)
+
+	if (dev == null) {
+		throwApiError(apiErrors.authenticationFailed)
+	}
+
+	// Make sure the dev is the first dev
+	if (dev.id != BigInt(1)) {
+		throwApiError(apiErrors.actionNotAllowed)
+	}
+
+	const deviceName = args.deviceName?.substring(0, 30) ?? null
+	const deviceOs = args.deviceOs?.substring(0, 30) ?? null
+
+	// Get the app
+	const app = await context.prisma.app.findFirst({
+		where: { id: args.appId }
+	})
+
+	if (app == null) {
+		throwApiError(apiErrors.appDoesNotExist)
+	}
+
+	// Check if the app belongs to the dev with the api key
+	const appDev = await context.prisma.dev.findFirst({
+		where: { apiKey: args.apiKey }
+	})
+
+	if (appDev == null) {
+		throwApiError(apiErrors.devDoesNotExist)
+	}
+
+	if (app.devId != appDev.id) {
+		throwApiError(apiErrors.actionNotAllowed)
+	}
+
+	// Get the user
+	const user = await context.prisma.user.findFirst({
+		where: { email: { equals: args.email.trim(), mode: "insensitive" } }
+	})
+
+	if (user == null) {
+		throwApiError(apiErrors.userDoesNotExist)
+	}
+
+	const result = await useLoginCode(context.prisma, user, args.code.trim())
+
+	if (result == "incorrect") {
+		throwApiError(apiErrors.loginCodeIncorrect)
+	} else if (result == "expired") {
+		throwApiError(apiErrors.loginCodeExpired)
+	}
+
+	// Create the session
+	const session = await context.prisma.session.create({
+		data: {
+			userId: user.id,
+			appId: app.id,
+			token: createId(),
+			deviceName,
+			deviceOs
+		}
+	})
+
+	const websiteAppId = BigInt(process.env.DAV_APPS_APP_ID)
+
+	let sessionResult: SessionResult = {
+		accessToken: session.token
+	}
+
+	if (app.id != websiteAppId) {
+		// If the session is for another app than the website, create a session for the website
+		const websiteSession = await context.prisma.session.create({
+			data: {
+				userId: user.id,
+				appId: websiteAppId,
+				token: createId(),
+				deviceName,
+				deviceOs
+			}
+		})
+
+		sessionResult.websiteAccessToken = websiteSession.token
+	}
+
+	return sessionResult
 }
 
 export async function createSessionFromAccessToken(

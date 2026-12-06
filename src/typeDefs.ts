@@ -67,6 +67,7 @@ export const typeDefs = `#graphql
 		): User!
 		sendConfirmationEmailForUser(id: Int!): User!
 		sendPasswordResetEmailForUser(email: String!): User!
+		sendLoginCodeEmailForUser(email: String!): User!
 		confirmUser(
 			id: Int!
 			emailConfirmationToken: String!
@@ -91,6 +92,14 @@ export const typeDefs = `#graphql
 		createSession(
 			email: String!
 			password: String!
+			appId: Int!
+			apiKey: String!
+			deviceName: String
+			deviceOs: String
+		): SessionResult!
+		createSessionWithLoginCode(
+			email: String!
+			code: String!
 			appId: Int!
 			apiKey: String!
 			deviceName: String

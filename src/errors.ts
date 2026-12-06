@@ -105,6 +105,27 @@ export const apiErrors = {
 			"The email of the account at the identity provider is not verified",
 		status: 400
 	},
+	userHasPassword: {
+		code: "USER_HAS_PASSWORD",
+		message: "The user has a password and logs in with it",
+		status: 400
+	},
+	loginCodeRecentlySent: {
+		code: "LOGIN_CODE_RECENTLY_SENT",
+		message: "A login code was sent less than a minute ago",
+		status: 429
+	},
+	loginCodeIncorrect: {
+		code: "LOGIN_CODE_INCORRECT",
+		message: "The login code is incorrect",
+		status: 400
+	},
+	loginCodeExpired: {
+		code: "LOGIN_CODE_EXPIRED",
+		message:
+			"The login code has expired or was used too often, request a new one",
+		status: 400
+	},
 	userIdentityAlreadyLinked: {
 		code: "USER_IDENTITY_ALREADY_LINKED",
 		message:

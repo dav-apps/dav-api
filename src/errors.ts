@@ -89,6 +89,49 @@ export const apiErrors = {
 		message: "User does not exist",
 		status: 404
 	},
+	identityProviderNotAvailable: {
+		code: "IDENTITY_PROVIDER_NOT_AVAILABLE",
+		message: "The login with this identity provider is not available",
+		status: 503
+	},
+	idTokenInvalid: {
+		code: "ID_TOKEN_INVALID",
+		message: "The id token is invalid",
+		status: 401
+	},
+	identityEmailNotVerified: {
+		code: "IDENTITY_EMAIL_NOT_VERIFIED",
+		message:
+			"The email of the account at the identity provider is not verified",
+		status: 400
+	},
+	userHasPassword: {
+		code: "USER_HAS_PASSWORD",
+		message: "The user has a password and logs in with it",
+		status: 400
+	},
+	loginCodeRecentlySent: {
+		code: "LOGIN_CODE_RECENTLY_SENT",
+		message: "A login code was sent less than a minute ago",
+		status: 429
+	},
+	loginCodeIncorrect: {
+		code: "LOGIN_CODE_INCORRECT",
+		message: "The login code is incorrect",
+		status: 400
+	},
+	loginCodeExpired: {
+		code: "LOGIN_CODE_EXPIRED",
+		message:
+			"The login code has expired or was used too often, request a new one",
+		status: 400
+	},
+	userIdentityAlreadyLinked: {
+		code: "USER_IDENTITY_ALREADY_LINKED",
+		message:
+			"The account at the identity provider is already linked to another user",
+		status: 409
+	},
 	sessionDoesNotExist: {
 		code: "SESSION_DOES_NOT_EXIST",
 		message: "Session does not exist",

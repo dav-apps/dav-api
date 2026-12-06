@@ -2,10 +2,7 @@ import { Express, Request, Response, raw } from "express"
 import cors from "cors"
 import Stripe from "stripe"
 import type { Prisma } from "../prisma.js"
-import {
-	processWebhook,
-	webhookEffectOnce
-} from "../services/webhookService.js"
+import { processWebhook, webhookEffectOnce } from "../utils/webhooks.js"
 import type { AppDependencies } from "../appDependencies.js"
 import PaymentAttemptFailedEmail from "../emails/paymentAttemptFailed.js"
 import PaymentFailedEmail from "../emails/paymentFailed.js"

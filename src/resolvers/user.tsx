@@ -1,12 +1,17 @@
 import { User, Dev, Provider, App, Prisma } from "../prisma.js"
 import bcrypt from "bcrypt"
-import { sendEmail } from "../services/emailService.js"
+import { sendEmail } from "../utils/email.js"
 import { createId } from "@paralleldrive/cuid2"
 import EmailConfirmationEmail from "../emails/emailConfirmation.js"
 import ChangeEmailEmail from "../emails/changeEmail.js"
 import ChangePasswordEmail from "../emails/changePassword.js"
 import PasswordResetEmail from "../emails/passwordReset.js"
 import ResetEmailEmail from "../emails/resetEmail.js"
+import LoginCodeEmail from "../emails/loginCode.js"
+import {
+	createLoginCode,
+	wasLoginCodeRecentlySent
+} from "../utils/loginCodes.js"
 import {
 	ResolverContext,
 	List,
@@ -38,7 +43,7 @@ import {
 	validateEmail,
 	validateFirstNameLength,
 	validatePasswordLength
-} from "../services/validationService.js"
+} from "../utils/validation.js"
 
 export async function retrieveUser(
 	parent: any,
@@ -524,6 +529,66 @@ export async function sendPasswordResetEmailForUser(
 				link={`${getWebsiteBaseUrl()}/reset-password?userId=${user.id}&passwordConfirmationToken=${user.passwordConfirmationToken}`}
 			/>
 		)
+	})
+
+	return user
+}
+
+export async function sendLoginCodeEmailForUser(
+	parent: any,
+	args: {
+		email: string
+	},
+	context: ResolverContext
+): Promise<User> {
+	const authToken = context.authorization
+
+	if (authToken == null) {
+		throwApiError(apiErrors.notAuthenticated)
+	}
+
+	// Get the dev
+	const dev = await getDevByAuthToken(authToken, context.prisma)
+
+	if (dev == null) {
+		throwApiError(apiErrors.authenticationFailed)
+	}
+
+	if (dev.id != BigInt(1)) {
+		throwApiError(apiErrors.actionNotAllowed)
+	}
+
+	// Get the user
+	const user = await context.prisma.user.findFirst({
+		where: {
+			email: {
+				equals: args.email.trim(),
+				mode: "insensitive"
+			}
+		}
+	})
+
+	if (user == null) {
+		throwApiError(apiErrors.userDoesNotExist)
+	}
+
+	// Only users without a password log in with a code
+	if (user.password != null) {
+		throwApiError(apiErrors.userHasPassword)
+	}
+
+	if (wasLoginCodeRecentlySent(user)) {
+		throwApiError(apiErrors.loginCodeRecentlySent)
+	}
+
+	const code = await createLoginCode(context.prisma, user.id)
+
+	// Send the login code email
+	await sendEmail(context.resend, {
+		from: noReplyEmailAddress,
+		to: user.email,
+		subject: `${code} is your login code - dav`,
+		react: <LoginCodeEmail name={user.firstName} code={code} />
 	})
 
 	return user

@@ -1,27 +1,23 @@
-import { Html, Body, Text } from "@react-email/components"
-import { Logo } from "./components.js"
+import { ActionButton, EmailLayout, Paragraph } from "./components.js"
 
 export default function Email(props: { name: string; link: string }) {
 	const name = props.name ?? "Name"
 	const link = props.link ?? "https://dav-apps.tech/"
 
 	return (
-		<Html>
-			<Body>
-				<Logo />
-
-				<Text style={{ marginBottom: "8px" }}>Hi {name},</Text>
-				<Text style={{ marginTop: "0", marginBottom: "0" }}>
-					Click the following link to confirm your new email address:
-					<br />
-					<a href={link} target="_blank">
-						Confirm your email address
-					</a>
-				</Text>
-
-				<Text style={{ marginBottom: "8px" }}>Kind regards</Text>
-				<Text style={{ marginTop: "0" }}>The dav team</Text>
-			</Body>
-		</Html>
+		<EmailLayout
+			preview="Confirm that you want to use this email address for your dav account."
+			heading="Confirm your new email address"
+		>
+			<Paragraph>Hi {name},</Paragraph>
+			<Paragraph>
+				please confirm that you want to use this email address for your dav
+				account from now on.
+			</Paragraph>
+			<ActionButton href={link}>Confirm email address</ActionButton>
+			<Paragraph muted>
+				If you didn't request this change, you can ignore this email.
+			</Paragraph>
+		</EmailLayout>
 	)
 }

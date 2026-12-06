@@ -445,6 +445,9 @@ model User {
   oldEmail                  String?                 @map("old_email") @db.VarChar
   newEmail                  String?                 @map("new_email") @db.VarChar
   newPassword               String?                 @map("new_password") @db.VarChar
+  loginCode                 String?                 @map("login_code") @db.VarChar
+  loginCodeExpiresAt        DateTime?               @map("login_code_expires_at") @db.Timestamp(6)
+  loginCodeAttempts         Int                     @default(0) @map("login_code_attempts")
   usedStorage               BigInt?                 @default(0) @map("used_storage")
   lastActive                DateTime?               @map("last_active") @db.Timestamp(6)
   stripeCustomerId          String?                 @map("stripe_customer_id") @db.VarChar
@@ -460,6 +463,7 @@ model User {
   purchases                 Purchase[]
   sessions                  Session[]
   tableEtags                TableEtag[]
+  userIdentities            UserIdentity[]
   tableObjectUserAccesses   TableObjectUserAccess[]
   tableObjects              TableObject[]
   userProfileImages         UserProfileImage[]
@@ -534,4 +538,26 @@ model ShippingAddress {
   orders     Order[]
 
   @@map("shipping_addresses")
+}
+
+model UserIdentity {
+  id             BigInt           @id @default(autoincrement())
+  userId         BigInt           @map("user_id")
+  provider       IdentityProvider
+  providerUserId String           @map("provider_user_id") @db.VarChar
+  email          String?          @db.VarChar
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt      DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId], map: "index_user_identities_on_provider_and_provider_user_id")
+  @@index([userId], map: "index_user_identities_on_user_id")
+  @@map("user_identities")
+}
+
+enum IdentityProvider {
+  GOOGLE
+  APPLE
+
+  @@map("identity_provider")
 }

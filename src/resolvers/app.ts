@@ -12,7 +12,7 @@ import {
 	validateWebLink,
 	validateGooglePlayLink,
 	validateMicrosoftStoreLink
-} from "../services/validationService.js"
+} from "../utils/validation.js"
 
 export async function retrieveApp(
 	parent: any,

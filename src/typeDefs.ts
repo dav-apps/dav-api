@@ -67,6 +67,7 @@ export const typeDefs = `#graphql
 		): User!
 		sendConfirmationEmailForUser(id: Int!): User!
 		sendPasswordResetEmailForUser(email: String!): User!
+		sendLoginCodeEmailForUser(email: String!): User!
 		confirmUser(
 			id: Int!
 			emailConfirmationToken: String!
@@ -96,6 +97,24 @@ export const typeDefs = `#graphql
 			deviceName: String
 			deviceOs: String
 		): SessionResult!
+		createSessionWithLoginCode(
+			email: String!
+			code: String!
+			appId: Int!
+			apiKey: String!
+			deviceName: String
+			deviceOs: String
+		): SessionResult!
+		createSessionWithIdentityProvider(
+			provider: IdentityProvider!
+			idToken: String!
+			nonce: String
+			firstName: String
+			appId: Int!
+			apiKey: String!
+			deviceName: String
+			deviceOs: String
+		): SessionResult!
 		createSessionFromAccessToken(
 			accessToken: String!
 			appId: Int!
@@ -105,6 +124,11 @@ export const typeDefs = `#graphql
 		): SessionResult!
 		renewSession: SessionResult!
 		deleteSession: SessionResult!
+		createUserIdentity(
+			provider: IdentityProvider!
+			idToken: String!
+			nonce: String
+		): UserIdentity!
 		updateApp(
 			id: Int!
 			name: String
@@ -419,6 +443,12 @@ export const typeDefs = `#graphql
 		websiteAccessToken: String
 	}
 
+	type UserIdentity {
+		id: Int!
+		provider: IdentityProvider!
+		email: String
+	}
+
 	input ShippingRate {
 		name: String!
 		price: Int!
@@ -448,5 +478,10 @@ export const typeDefs = `#graphql
 		CREATED
 		PREPARATION
 		SHIPPED
+	}
+
+	enum IdentityProvider {
+		GOOGLE
+		APPLE
 	}
 `

@@ -3,7 +3,7 @@ import nock from "nock"
 import { createElement } from "react"
 import { Resend } from "resend"
 import EmailConfirmation from "../../src/emails/emailConfirmation.js"
-import { sendEmail } from "../../src/services/emailService.js"
+import { sendEmail } from "../../src/utils/email.js"
 
 it("renders the actual confirmation template through Resend and sends its link", async () => {
 	const scope = nock("https://api.resend.com")

@@ -3,7 +3,7 @@ import {
 	validatePropertyNameLength,
 	validateExtLength,
 	validatePropertyValueLength
-} from "../services/validationService.js"
+} from "../utils/validation.js"
 import { ResolverContext, List } from "../types.js"
 import { apiErrors } from "../errors.js"
 import { extPropertyName, sizePropertyName } from "../constants.js"

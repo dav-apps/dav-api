@@ -105,11 +105,6 @@ export const apiErrors = {
 			"The email of the account at the identity provider is not verified",
 		status: 400
 	},
-	userHasPassword: {
-		code: "USER_HAS_PASSWORD",
-		message: "The user has a password and logs in with it",
-		status: 400
-	},
 	loginCodeRecentlySent: {
 		code: "LOGIN_CODE_RECENTLY_SENT",
 		message: "A login code was sent less than a minute ago",

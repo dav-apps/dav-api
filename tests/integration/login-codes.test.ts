@@ -117,12 +117,40 @@ it("sends a code to a user without password and logs in with it once", async () 
 	expect(errorCode(await loginWithCode(code))).toBe("LOGIN_CODE_EXPIRED")
 })
 
-it.each([
-	["a user with password", "USER_HAS_PASSWORD", () => tenants.owner.email],
-	["an unknown email", "USER_DOES_NOT_EXIST", () => "nobody@example.test"]
-])("sends no code to %s", async (_name, code, address) => {
-	const response = await sendCode(address())
-	expect(errorCode(response)).toBe(code)
+it("sends a code to a user with password, who can also log in with it", async () => {
+	const response = await harness.execute(
+		`mutation($email: String!) {
+			sendLoginCodeEmailForUser(email: $email) { hasPassword }
+		}`,
+		{ email: tenants.owner.email },
+		developerToken(tenants.admin)
+	)
+	expect(response.errors).toBeUndefined()
+	expect(response.data.sendLoginCodeEmailForUser).toEqual({
+		hasPassword: true
+	})
+
+	const result = await loginWithCode(sentCode(), tenants.owner.email)
+	expect(result.errors).toBeUndefined()
+})
+
+it("tells that a user without password has none", async () => {
+	await passwordlessUser()
+	const response = await harness.execute(
+		`mutation($email: String!) {
+			sendLoginCodeEmailForUser(email: $email) { hasPassword }
+		}`,
+		{ email },
+		developerToken(tenants.admin)
+	)
+	expect(response.data.sendLoginCodeEmailForUser).toEqual({
+		hasPassword: false
+	})
+})
+
+it("sends no code to an unknown email", async () => {
+	const response = await sendCode("nobody@example.test")
+	expect(errorCode(response)).toBe("USER_DOES_NOT_EXIST")
 	expect(harness.dependencies.resend.emails.send).not.toHaveBeenCalled()
 })
 

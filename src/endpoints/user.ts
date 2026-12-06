@@ -8,7 +8,7 @@ import {
 } from "../utils.js"
 import { apiErrors } from "../errors.js"
 import type { AppDependencies } from "../appDependencies.js"
-import { validateImageContentType } from "../services/validationService.js"
+import { validateImageContentType } from "../utils/validation.js"
 
 export async function uploadUserProfileImage(
 	req: Request,

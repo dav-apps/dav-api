@@ -9,7 +9,7 @@ import {
 	validateIcon,
 	validateImage,
 	validateHref
-} from "../services/validationService.js"
+} from "../utils/validation.js"
 import {
 	throwApiError,
 	throwValidationError,

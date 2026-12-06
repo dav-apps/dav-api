@@ -7,7 +7,8 @@ import axios from "axios"
 import webPush from "web-push"
 import type { AddressInfo } from "node:net"
 import { createApp } from "./src/app.js"
-import { createFileService } from "./src/services/fileService.js"
+import { createFileService } from "./src/utils/files.js"
+import { createGoogleIdTokenVerifierFromEnv } from "./src/utils/googleAuth.js"
 import { getSpacesBucketName } from "./src/utils.js"
 import { setupTasks } from "./src/tasks.js"
 import { createPrismaClient } from "./src/prisma.js"
@@ -92,7 +93,10 @@ try {
 		resend,
 		files: createFileService(s3, getSpacesBucketName()),
 		webhookHttp: axios.create(),
-		stripeWebhookSecret: process.env.STRIPE_WEBHOOKS_SECRET
+		stripeWebhookSecret: process.env.STRIPE_WEBHOOKS_SECRET,
+		googleIdTokenVerifier:
+			createGoogleIdTokenVerifierFromEnv(process.env.GOOGLE_CLIENT_IDS) ??
+			undefined
 	})
 	if (process.env.ENV == "production") {
 		webPush.setVapidDetails(

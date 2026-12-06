@@ -53,6 +53,7 @@ export const resolvers = {
 		resetEmailOfUser: userResolvers.resetEmailOfUser,
 		setPasswordOfUser: userResolvers.setPasswordOfUser,
 		createSession: sessionResolvers.createSession,
+		createSessionWithGoogle: sessionResolvers.createSessionWithGoogle,
 		createSessionFromAccessToken:
 			sessionResolvers.createSessionFromAccessToken,
 		renewSession: sessionResolvers.renewSession,

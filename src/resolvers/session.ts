@@ -2,6 +2,8 @@ import bcrypt from "bcrypt"
 import { createId } from "@paralleldrive/cuid2"
 import { ResolverContext, SessionResult } from "../types.js"
 import { apiErrors } from "../errors.js"
+import type { GoogleIdentity } from "../utils/googleAuth.js"
+import { findOrCreateGoogleUser } from "../utils/googleUsers.js"
 import {
 	throwApiError,
 	getDevByAuthToken,
@@ -94,7 +96,11 @@ export async function createSession(
 		throwApiError(apiErrors.userDoesNotExist)
 	}
 
-	if (!(await bcrypt.compare(args.password, user.password))) {
+	// Users who signed up with Google may have no password
+	if (
+		user.password == null ||
+		!(await bcrypt.compare(args.password, user.password))
+	) {
 		throwApiError(apiErrors.passwordIncorrect)
 	}
 
@@ -120,6 +126,110 @@ export async function createSession(
 		const websiteSession = await context.prisma.session.create({
 			data: {
 				userId: user.id,
+				appId: websiteAppId,
+				token: createId(),
+				deviceName,
+				deviceOs
+			}
+		})
+
+		result.websiteAccessToken = websiteSession.token
+	}
+
+	return result
+}
+
+export async function createSessionWithGoogle(
+	parent: any,
+	args: {
+		idToken: string
+		appId: number
+		apiKey: string
+		deviceName?: string
+		deviceOs?: string
+	},
+	context: ResolverContext
+): Promise<SessionResult> {
+	const authToken = context.authorization
+
+	if (authToken == null) {
+		throwApiError(apiErrors.notAuthenticated)
+	}
+
+	// Get the dev
+	const dev = await getDevByAuthToken(authToken, context.prisma)
+
+	if (dev == null) {
+		throwApiError(apiErrors.authenticationFailed)
+	}
+
+	// Make sure the dev is the first dev
+	if (dev.id != BigInt(1)) {
+		throwApiError(apiErrors.actionNotAllowed)
+	}
+
+	if (context.googleIdTokenVerifier == null) {
+		throwApiError(apiErrors.googleLoginNotAvailable)
+	}
+
+	const deviceName = args.deviceName?.substring(0, 30) ?? null
+	const deviceOs = args.deviceOs?.substring(0, 30) ?? null
+
+	// Get the app
+	const app = await context.prisma.app.findFirst({
+		where: { id: args.appId }
+	})
+
+	if (app == null) {
+		throwApiError(apiErrors.appDoesNotExist)
+	}
+
+	// Check if the app belongs to the dev with the api key
+	const appDev = await context.prisma.dev.findFirst({
+		where: { apiKey: args.apiKey }
+	})
+
+	if (appDev == null) {
+		throwApiError(apiErrors.devDoesNotExist)
+	}
+
+	if (app.devId != appDev.id) {
+		throwApiError(apiErrors.actionNotAllowed)
+	}
+
+	// Verify the id token with the public keys of Google
+	let identity: GoogleIdentity
+
+	try {
+		identity = await context.googleIdTokenVerifier.verify(args.idToken)
+	} catch {
+		throwApiError(apiErrors.googleIdTokenInvalid)
+	}
+
+	const userId = await findOrCreateGoogleUser(context.prisma, identity)
+
+	// Create the session
+	const session = await context.prisma.session.create({
+		data: {
+			userId,
+			appId: app.id,
+			token: createId(),
+			deviceName,
+			deviceOs
+		}
+	})
+
+	const websiteAppId = BigInt(process.env.DAV_APPS_APP_ID)
+
+	let result: SessionResult = {
+		accessToken: session.token
+	}
+
+	if (app.id != websiteAppId) {
+		// If the session is for another app than the website, create a session for the website
+		const websiteSession = await context.prisma.session.create({
+			data: {
+				userId,
 				appId: websiteAppId,
 				token: createId(),
 				deviceName,

@@ -1,6 +1,6 @@
 import { User, Dev, Provider, App, Prisma } from "../prisma.js"
 import bcrypt from "bcrypt"
-import { sendEmail } from "../services/emailService.js"
+import { sendEmail } from "../utils/email.js"
 import { createId } from "@paralleldrive/cuid2"
 import EmailConfirmationEmail from "../emails/emailConfirmation.js"
 import ChangeEmailEmail from "../emails/changeEmail.js"
@@ -38,7 +38,7 @@ import {
 	validateEmail,
 	validateFirstNameLength,
 	validatePasswordLength
-} from "../services/validationService.js"
+} from "../utils/validation.js"
 
 export async function retrieveUser(
 	parent: any,

@@ -96,6 +96,13 @@ export const typeDefs = `#graphql
 			deviceName: String
 			deviceOs: String
 		): SessionResult!
+		createSessionWithGoogle(
+			idToken: String!
+			appId: Int!
+			apiKey: String!
+			deviceName: String
+			deviceOs: String
+		): SessionResult!
 		createSessionFromAccessToken(
 			accessToken: String!
 			appId: Int!

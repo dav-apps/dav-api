@@ -18,7 +18,7 @@ import {
 	etagPropertyName
 } from "../constants.js"
 import type { AppDependencies } from "../appDependencies.js"
-import { validateContentType } from "../services/validationService.js"
+import { validateContentType } from "../utils/validation.js"
 
 // The route has a single literal parameter, so Express never fills it with the
 // array its default parameter type allows.

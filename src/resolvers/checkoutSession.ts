@@ -18,7 +18,7 @@ import {
 	validateSuccessUrl,
 	validateCancelUrl,
 	validatePrice
-} from "../services/validationService.js"
+} from "../utils/validation.js"
 
 export async function createSubscriptionCheckoutSession(
 	parent: any,

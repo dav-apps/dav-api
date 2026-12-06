@@ -4,7 +4,7 @@ import {
 	validateEndpointLength,
 	validateP256dhLength,
 	validateAuthLength
-} from "../services/validationService.js"
+} from "../utils/validation.js"
 import { ResolverContext } from "../types.js"
 import { apiErrors } from "../errors.js"
 import {

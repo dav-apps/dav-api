@@ -41,6 +41,7 @@
 		"graphql": "^16.14.2",
 		"graphql-type-json": "^0.3.2",
 		"image-type": "^6.1.0",
+		"jose": "^6.3.0",
 		"luxon": "^3.7.2",
 		"node-cron": "^4.6.0",
 		"pg": "^8.23.0",

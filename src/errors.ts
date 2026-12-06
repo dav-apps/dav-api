@@ -89,6 +89,21 @@ export const apiErrors = {
 		message: "User does not exist",
 		status: 404
 	},
+	googleLoginNotAvailable: {
+		code: "GOOGLE_LOGIN_NOT_AVAILABLE",
+		message: "The login with Google is not available",
+		status: 503
+	},
+	googleIdTokenInvalid: {
+		code: "GOOGLE_ID_TOKEN_INVALID",
+		message: "The Google id token is invalid",
+		status: 401
+	},
+	googleEmailNotVerified: {
+		code: "GOOGLE_EMAIL_NOT_VERIFIED",
+		message: "The email of the Google account is not verified",
+		status: 400
+	},
 	sessionDoesNotExist: {
 		code: "SESSION_DOES_NOT_EXIST",
 		message: "Session does not exist",

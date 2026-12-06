@@ -7,7 +7,7 @@ import {
 } from "../utils.js"
 import { ResolverContext, OrderStatus, List } from "../types.js"
 import { apiErrors } from "../errors.js"
-import { validateDhlTrackingCode } from "../services/validationService.js"
+import { validateDhlTrackingCode } from "../utils/validation.js"
 
 export async function retrieveOrder(
 	parent: any,

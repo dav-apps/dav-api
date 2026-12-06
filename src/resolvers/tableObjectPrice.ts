@@ -6,7 +6,7 @@ import {
 } from "../utils.js"
 import { ResolverContext } from "../types.js"
 import { apiErrors } from "../errors.js"
-import { validatePrice } from "../services/validationService.js"
+import { validatePrice } from "../utils/validation.js"
 
 export async function setTableObjectPrice(
 	parent: any,

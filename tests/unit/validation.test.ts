@@ -4,7 +4,7 @@ import {
 	validatePasswordLength,
 	validatePropertyValueLength,
 	validatePrice
-} from "../../src/services/validationService.js"
+} from "../../src/utils/validation.js"
 import { getTotalStorageOfUser } from "../../src/utils.js"
 import type { User } from "../../src/prisma.js"
 

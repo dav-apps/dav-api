@@ -41,7 +41,7 @@ Server-Watch, nicht automatisch den neuen Test-Watch.
 - `src/appDependencies.ts`: explizite Abhängigkeiten für Prisma, Redis, Stripe,
   Resend, Dateispeicher und ausgehende Webhook-Requests. Das Stripe-Webhook-Secret
   gehört zur jeweiligen App-Instanz.
-- `src/services/fileService.ts`: `createFileService(s3Client, bucket)` kapselt
+- `src/utils/files.ts`: `createFileService(s3Client, bucket)` kapselt
   Dateizugriffe ohne einen S3-Client beim Import anzulegen.
 - `src/tasks.ts`: `createTasks(dependencies)` liefert einzeln aufrufbare Jobs.
   `setupTasks(dependencies)` registriert Cronjobs und liefert eine Stop-Funktion.

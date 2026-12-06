@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import https from "node:https"
 import nock from "nock"
 import { S3Client } from "@aws-sdk/client-s3"
-import { createFileService } from "../../src/services/fileService.js"
+import { createFileService } from "../../src/utils/files.js"
 
 const clients: S3Client[] = []
 beforeEach(() => {

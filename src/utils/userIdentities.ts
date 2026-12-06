@@ -42,7 +42,7 @@ export async function findOrCreateUserForIdentity(
 	prisma: PrismaClient,
 	provider: IdentityProvider,
 	identity: IdTokenIdentity
-): Promise<bigint> {
+): Promise<{ userId: bigint; created: boolean }> {
 	// Two first logins with the same account at the same time
 	// conflict on the unique identity; the retry finds the linked user
 	for (let attempt = 1; ; attempt++) {
@@ -102,7 +102,7 @@ async function linkOrCreateUser(
 	prisma: PrismaClient,
 	provider: IdentityProvider,
 	identity: IdTokenIdentity
-): Promise<bigint> {
+): Promise<{ userId: bigint; created: boolean }> {
 	return await prisma.$transaction(async tx => {
 		const linkedIdentity = await tx.userIdentity.findUnique({
 			where: {
@@ -118,7 +118,7 @@ async function linkOrCreateUser(
 				})
 			}
 
-			return linkedIdentity.userId
+			return { userId: linkedIdentity.userId, created: false }
 		}
 
 		// Only an email verified by the provider may link or create an account
@@ -129,6 +129,7 @@ async function linkOrCreateUser(
 		let user = await tx.user.findFirst({
 			where: { email: { equals: identity.email, mode: "insensitive" } }
 		})
+		const created = user == null
 
 		if (user == null) {
 			user = await tx.user.create({
@@ -165,7 +166,7 @@ async function linkOrCreateUser(
 			}
 		})
 
-		return user.id
+		return { userId: user.id, created }
 	})
 }
 

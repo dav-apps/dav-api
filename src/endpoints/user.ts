@@ -9,13 +9,14 @@ import {
 import { apiErrors } from "../errors.js"
 import type { AppDependencies } from "../appDependencies.js"
 import { validateImageContentType } from "../utils/validation.js"
+import { storeUserProfileImage } from "../utils/profileImages.js"
 
 export async function uploadUserProfileImage(
 	req: Request,
 	res: Response,
 	dependencies: AppDependencies
 ) {
-	const { prisma, files } = dependencies
+	const { prisma } = dependencies
 	try {
 		const accessToken = req.headers.authorization
 		const session = await getSessionFromToken({
@@ -40,45 +41,16 @@ export async function uploadUserProfileImage(
 			throwEndpointError(apiErrors.imageDataInvalid)
 		}
 
-		// Get the profile image of the user
-		let userProfileImage = await prisma.userProfileImage.findFirst({
-			where: {
-				userId: session.userId
-			}
+		// Upload the file and update the profile image
+		const stored = await storeUserProfileImage(dependencies, session.userId, {
+			data: req.body,
+			mime: imageTypeResult.mime,
+			ext: imageTypeResult.ext
 		})
 
-		// Upload the file
-		let etag = await files.upload(
-			`profileImages/${session.userId}`,
-			req.body,
-			imageTypeResult.mime
-		)
-
-		if (etag == null) {
+		if (!stored) {
 			throwEndpointError(apiErrors.unexpectedError)
 		}
-
-		// Update the profile image with the etag
-		if (userProfileImage == null) {
-			await prisma.userProfileImage.create({
-				data: {
-					userId: session.userId,
-					ext: imageTypeResult.ext,
-					mimeType: imageTypeResult.mime,
-					etag
-				}
-			})
-		} else
-			await prisma.userProfileImage.update({
-				where: {
-					id: userProfileImage.id
-				},
-				data: {
-					etag,
-					ext: imageTypeResult.ext,
-					mimeType: imageTypeResult.mime
-				}
-			})
 
 		res.status(200).json({})
 	} catch (error) {

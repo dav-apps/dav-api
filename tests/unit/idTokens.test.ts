@@ -59,11 +59,13 @@ function sign(
 
 describe("Google id tokens", () => {
 	it("returns the identity of a valid token", async () => {
-		await expect(google.verify(await sign({}))).resolves.toEqual({
+		const picture = "https://lh3.googleusercontent.com/a/picture=s96-c"
+		await expect(google.verify(await sign({ picture }))).resolves.toEqual({
 			sub: "user-1",
 			email: "user@example.com",
 			emailVerified: true,
-			firstName: "Ada"
+			firstName: "Ada",
+			pictureUrl: picture
 		})
 	})
 
@@ -120,7 +122,8 @@ describe("Apple id tokens", () => {
 			sub: "user-1",
 			email: "abc123@privaterelay.appleid.com",
 			emailVerified: true,
-			firstName: null
+			firstName: null,
+			pictureUrl: null
 		})
 	})
 

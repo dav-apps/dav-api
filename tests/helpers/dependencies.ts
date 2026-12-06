@@ -30,6 +30,7 @@ export function createTestDependencies() {
 		} as unknown as AppDependencies["resend"],
 		files,
 		webhookHttp: { request: vi.fn(unexpected) },
+		profileImageHttp: { request: vi.fn(unexpected) },
 		stripeWebhookSecret: "whsec_test"
 	}
 	return { dependencies, prisma, redis, files }

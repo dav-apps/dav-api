@@ -3,6 +3,7 @@ import { createId } from "@paralleldrive/cuid2"
 import { ResolverContext, SessionResult } from "../types.js"
 import { apiErrors } from "../errors.js"
 import type { IdentityProvider } from "../prisma.js"
+import { importGoogleProfileImage } from "../utils/profileImages.js"
 import {
 	findOrCreateUserForIdentity,
 	verifyIdToken
@@ -207,7 +208,7 @@ export async function createSessionWithIdentityProvider(
 	)
 
 	// Apple sends the name only to the client and only at the first login
-	const userId = await findOrCreateUserForIdentity(
+	const { userId, created } = await findOrCreateUserForIdentity(
 		context.prisma,
 		args.provider,
 		{
@@ -215,6 +216,10 @@ export async function createSessionWithIdentityProvider(
 			firstName: identity.firstName ?? args.firstName ?? null
 		}
 	)
+
+	if (created && identity.pictureUrl != null) {
+		await importGoogleProfileImage(context, userId, identity.pictureUrl)
+	}
 
 	// Create the session
 	const session = await context.prisma.session.create({

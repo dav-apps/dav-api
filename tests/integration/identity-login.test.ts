@@ -1,4 +1,12 @@
-import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vitest"
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	expect,
+	it,
+	vi
+} from "vitest"
 import { createIntegrationApp } from "../helpers/integration.js"
 import {
 	seedTenants,
@@ -73,6 +81,7 @@ function idToken(
 			email: "ada@example.test",
 			emailVerified: true,
 			firstName: "Ada",
+			pictureUrl: null,
 			...identity
 		}
 	})
@@ -145,7 +154,7 @@ it("stores the provider as its database value", async () => {
 	sessionResult(await loginWith(idToken()))
 	const rows = await harness.prisma.$queryRaw<{ provider: string }[]>`
 		SELECT provider::text FROM user_identities`
-	expect(rows).toEqual([{ provider: "google" }])
+	expect(rows).toEqual([{ provider: "GOOGLE" }])
 })
 
 it("creates only a website session for the website", async () => {
@@ -477,3 +486,81 @@ it.each([
 		await harness.prisma.userIdentity.count({ where: { userId: owner.id } })
 	).toBe(0)
 })
+
+const png = Buffer.from(
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+	"base64"
+)
+const pictureUrl = "https://lh3.googleusercontent.com/a/picture=s96-c"
+
+it("imports the Google profile picture for a new user", async () => {
+	const http = vi.mocked(harness.dependencies.profileImageHttp.request)
+	http.mockResolvedValue({ data: png })
+	vi.mocked(harness.files.upload).mockResolvedValue("etag")
+
+	sessionResult(await loginWith(idToken({ pictureUrl })))
+	const user = await harness.prisma.user.findFirst({
+		where: { email: "ada@example.test" },
+		include: { userProfileImages: true }
+	})
+	expect(http).toHaveBeenCalledWith(
+		expect.objectContaining({
+			url: "https://lh3.googleusercontent.com/a/picture=s400-c",
+			responseType: "arraybuffer",
+			maxRedirects: 0
+		})
+	)
+	expect(harness.files.upload).toHaveBeenCalledWith(
+		`profileImages/${user.id}`,
+		png,
+		"image/png"
+	)
+	expect(user.userProfileImages).toMatchObject([
+		{ ext: "png", mimeType: "image/png", etag: "etag" }
+	])
+})
+
+it("does not import the picture for a linked or existing user", async () => {
+	const http = vi.mocked(harness.dependencies.profileImageHttp.request)
+	sessionResult(
+		await loginWith(idToken({ pictureUrl, email: tenants.owner.email }))
+	)
+	sessionResult(
+		await loginWith(idToken({ pictureUrl, email: tenants.owner.email }))
+	)
+	expect(http).not.toHaveBeenCalled()
+	expect(await harness.prisma.userProfileImage.count()).toBe(0)
+})
+
+it.each([
+	[
+		"a failed download",
+		() => Promise.reject(new Error("Network error")),
+		pictureUrl
+	],
+	[
+		"data that is no image",
+		async () => ({ data: Buffer.from("no image") }),
+		pictureUrl
+	],
+	[
+		"a host other than Google",
+		async () => ({ data: png }),
+		"https://example.com/picture.png"
+	]
+])(
+	"creates the user without picture after %s",
+	async (_name, download, url) => {
+		vi.spyOn(console, "error").mockImplementation(() => {})
+		const http = vi.mocked(harness.dependencies.profileImageHttp.request)
+		http.mockImplementation(download)
+
+		const result = sessionResult(
+			await loginWith(idToken({ pictureUrl: url }))
+		)
+		expect(result.accessToken).toBeTruthy()
+		expect(harness.files.upload).not.toHaveBeenCalled()
+		expect(await harness.prisma.userProfileImage.count()).toBe(0)
+		if (url != pictureUrl) expect(http).not.toHaveBeenCalled()
+	}
+)

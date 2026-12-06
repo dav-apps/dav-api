@@ -100,6 +100,7 @@ try {
 		resend,
 		files: createFileService(s3, getSpacesBucketName()),
 		webhookHttp: axios.create(),
+		profileImageHttp: axios.create(),
 		stripeWebhookSecret: process.env.STRIPE_WEBHOOKS_SECRET,
 		googleIdTokenVerifier:
 			googleClientIds.length > 0

@@ -14,6 +14,8 @@ export interface AppDependencies {
 	resend: Resend
 	files: FileService
 	webhookHttp: Pick<AxiosInstance, "request">
+	/** Downloads the profile images of identity providers */
+	profileImageHttp: Pick<AxiosInstance, "request">
 	stripeWebhookSecret?: string
 	/** Missing if the login with Google is not configured */
 	googleIdTokenVerifier?: IdTokenVerifier

@@ -11,6 +11,8 @@ export interface IdTokenIdentity {
 	email: string | null
 	emailVerified: boolean
 	firstName: string | null
+	/** Only Google sends a profile picture */
+	pictureUrl: string | null
 }
 
 export interface IdTokenVerifier {
@@ -87,7 +89,9 @@ function createIdTokenVerifier(
 				emailVerified:
 					payload.email_verified === true ||
 					payload.email_verified === "true",
-				firstName
+				firstName,
+				pictureUrl:
+					typeof payload.picture == "string" ? payload.picture : null
 			}
 		}
 	}

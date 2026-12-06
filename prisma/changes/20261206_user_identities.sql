@@ -1,6 +1,6 @@
 -- Additive deployment step; run against the intended database before deploying.
 -- Links users to accounts of external identity providers such as Google.
-CREATE TYPE "identity_provider" AS ENUM ('google', 'apple');
+CREATE TYPE "identity_provider" AS ENUM ('GOOGLE', 'APPLE');
 CREATE TABLE "user_identities" (
     "id" BIGSERIAL PRIMARY KEY,
     "user_id" BIGINT NOT NULL REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE,

@@ -98,6 +98,7 @@ export const resolvers = {
 	},
 	User: {
 		id: userResolvers.id,
+		hasPassword: userResolvers.hasPassword,
 		totalStorage: userResolvers.totalStorage,
 		usedStorage: userResolvers.usedStorage,
 		plan: userResolvers.plan,

@@ -572,11 +572,6 @@ export async function sendLoginCodeEmailForUser(
 		throwApiError(apiErrors.userDoesNotExist)
 	}
 
-	// Only users without a password log in with a code
-	if (user.password != null) {
-		throwApiError(apiErrors.userHasPassword)
-	}
-
 	if (wasLoginCodeRecentlySent(user)) {
 		throwApiError(apiErrors.loginCodeRecentlySent)
 	}
@@ -919,6 +914,11 @@ export async function setPasswordOfUser(
 
 export function id(user: User): number {
 	return Number(user.id)
+}
+
+/** Whether the user can also log in with a password instead of a login code */
+export function hasPassword(user: User): boolean {
+	return user.password != null
 }
 
 export function totalStorage(

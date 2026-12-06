@@ -297,6 +297,7 @@ export const typeDefs = `#graphql
 		email: String!
 		firstName: String!
 		confirmed: Boolean!
+		hasPassword: Boolean!
 		totalStorage: Float!
 		usedStorage: Float!
 		stripeCustomerId: String

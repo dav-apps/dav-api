@@ -105,7 +105,7 @@ it("advances repeated notifications by their interval", async () => {
 	).toEqual(new Date(60000))
 })
 
-it("counts activity windows and plans globally and per app at the UTC day boundary", async () => {
+it("counts activity windows, plans and login methods globally and per app at the UTC day boundary", async () => {
 	const { h, t } = s
 	const now = Date.UTC(2026, 8, 18, 12)
 	vi.spyOn(Settings, "now").mockReturnValue(now)
@@ -124,6 +124,22 @@ it("counts activity windows and plans globally and per app at the UTC day bounda
 			lastActive: new Date(now - 3600000)
 		}
 	})
+	await h.prisma.userIdentity.create({
+		data: {
+			userId: t.other.id,
+			provider: "APPLE",
+			providerUserId: "apple-user",
+			createdAt: new Date(now - 7200000)
+		}
+	})
+	await h.prisma.userIdentity.create({
+		data: {
+			userId: t.other.id,
+			provider: "GOOGLE",
+			providerUserId: "google-user",
+			createdAt: new Date(now - 3600000)
+		}
+	})
 	const { jobs } = tasks()
 	await jobs.createUserSnapshots()
 	await jobs.createAppUserSnapshots()
@@ -134,11 +150,14 @@ it("counts activity windows and plans globally and per app at the UTC day bounda
 		freePlan: 1,
 		emailConfirmed: 1,
 		emailUnconfirmed: 1,
+		emailLogin: 1,
+		googleLogin: 0,
+		appleLogin: 1,
 		time: new Date(Date.UTC(2026, 8, 18))
 	})
 	expect(
 		await h.prisma.appUserSnapshot.findFirst({ where: { appId: t.app.id } })
-	).toMatchObject({ dailyActive: 1, proPlan: 1 })
+	).toMatchObject({ dailyActive: 1, proPlan: 1, emailLogin: 1, appleLogin: 0 })
 	expect(
 		await h.prisma.appUserSnapshot.findFirst({
 			where: { appId: t.foreignApp.id }

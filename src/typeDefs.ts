@@ -258,6 +258,9 @@ export const typeDefs = `#graphql
 		proPlan: Int!
 		emailConfirmed: Int!
 		emailUnconfirmed: Int!
+		emailLogin: Int!
+		googleLogin: Int!
+		appleLogin: Int!
 	}
 
 	type AppUserSnapshotList {
@@ -276,6 +279,9 @@ export const typeDefs = `#graphql
 		proPlan: Int!
 		emailConfirmed: Int!
 		emailUnconfirmed: Int!
+		emailLogin: Int!
+		googleLogin: Int!
+		appleLogin: Int!
 	}
 
 	type UserSnapshotList {

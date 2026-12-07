@@ -2,6 +2,8 @@ import nodeCron from "node-cron"
 import { DateTime } from "luxon"
 import type { TaskDependencies } from "./appDependencies.js"
 import { userWasActive, saveTableObjectInRedis } from "./utils.js"
+import { loginMethod } from "./utils/userIdentities.js"
+import { IdentityProvider } from "./prisma.js"
 
 const timezone = "Etc/UTC"
 
@@ -60,7 +62,14 @@ export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
 	}
 
 	async function createUserSnapshots() {
-		const users = await prisma.user.findMany()
+		const users = await prisma.user.findMany({
+			include: {
+				userIdentities: {
+					select: { provider: true },
+					orderBy: { createdAt: "asc" }
+				}
+			}
+		})
 
 		let dailyActive = 0
 		let weeklyActive = 0
@@ -71,6 +80,9 @@ export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
 		let proPlan = 0
 		let emailConfirmed = 0
 		let emailUnconfirmed = 0
+		let emailLogin = 0
+		let googleLogin = 0
+		let appleLogin = 0
 
 		for (let user of users) {
 			if (userWasActive(user.lastActive, "day")) {
@@ -106,6 +118,18 @@ export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
 			} else {
 				emailUnconfirmed++
 			}
+
+			switch (loginMethod(user.userIdentities)) {
+				case IdentityProvider.GOOGLE:
+					googleLogin++
+					break
+				case IdentityProvider.APPLE:
+					appleLogin++
+					break
+				default:
+					emailLogin++
+					break
+			}
 		}
 
 		await prisma.userSnapshot.create({
@@ -119,7 +143,10 @@ export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
 				plusPlan,
 				proPlan,
 				emailConfirmed,
-				emailUnconfirmed
+				emailUnconfirmed,
+				emailLogin,
+				googleLogin,
+				appleLogin
 			}
 		})
 	}
@@ -130,7 +157,16 @@ export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
 		for (let app of apps) {
 			const appUsers = await prisma.appUser.findMany({
 				where: { appId: app.id },
-				include: { user: true }
+				include: {
+					user: {
+						include: {
+							userIdentities: {
+								select: { provider: true },
+								orderBy: { createdAt: "asc" }
+							}
+						}
+					}
+				}
 			})
 
 			let dailyActive = 0
@@ -142,6 +178,9 @@ export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
 			let proPlan = 0
 			let emailConfirmed = 0
 			let emailUnconfirmed = 0
+			let emailLogin = 0
+			let googleLogin = 0
+			let appleLogin = 0
 
 			for (let appUser of appUsers) {
 				if (userWasActive(appUser.lastActive, "day")) {
@@ -177,6 +216,18 @@ export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
 				} else {
 					emailUnconfirmed++
 				}
+
+				switch (loginMethod(appUser.user.userIdentities)) {
+					case IdentityProvider.GOOGLE:
+						googleLogin++
+						break
+					case IdentityProvider.APPLE:
+						appleLogin++
+						break
+					default:
+						emailLogin++
+						break
+				}
 			}
 
 			await prisma.appUserSnapshot.create({
@@ -191,7 +242,10 @@ export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
 					plusPlan,
 					proPlan,
 					emailConfirmed,
-					emailUnconfirmed
+					emailUnconfirmed,
+					emailLogin,
+					googleLogin,
+					appleLogin
 				}
 			})
 		}

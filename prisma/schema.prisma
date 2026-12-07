@@ -114,6 +114,9 @@ model AppUserSnapshot {
   proPlan          Int?      @default(0) @map("pro_plan")
   emailConfirmed   Int?      @default(0) @map("email_confirmed")
   emailUnconfirmed Int?      @default(0) @map("email_unconfirmed")
+  emailLogin       Int       @default(0) @map("email_login")
+  googleLogin      Int       @default(0) @map("google_login")
+  appleLogin       Int       @default(0) @map("apple_login")
   app              App       @relation(fields: [appId], references: [id])
 
   @@map("app_user_snapshots")
@@ -430,6 +433,9 @@ model UserSnapshot {
   proPlan          Int?      @default(0) @map("pro_plan")
   emailConfirmed   Int?      @default(0) @map("email_confirmed")
   emailUnconfirmed Int?      @default(0) @map("email_unconfirmed")
+  emailLogin       Int       @default(0) @map("email_login")
+  googleLogin      Int       @default(0) @map("google_login")
+  appleLogin       Int       @default(0) @map("apple_login")
 
   @@map("user_snapshots")
 }

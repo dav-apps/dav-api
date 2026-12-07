@@ -188,3 +188,14 @@ function isUniqueConstraintError(error: unknown) {
 		error.code == "P2002"
 	)
 }
+
+/**
+ * Returns how the user logs in, for the user snapshots: the provider of
+ * the identity linked first, or null if the user logs in only with the email.
+ * Expects the identities ordered by createdAt.
+ */
+export function loginMethod(
+	userIdentities: Pick<UserIdentity, "provider">[]
+): IdentityProvider | null {
+	return userIdentities[0]?.provider ?? null
+}

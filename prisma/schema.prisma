@@ -332,6 +332,7 @@ model TableObjectProperty {
   value         String?
   tableObject   TableObject @relation(fields: [tableObjectId], references: [id], onDelete: Cascade)
 
+  @@index([tableObjectId], map: "index_table_object_properties_on_table_object_id")
   @@map("table_object_properties")
 }
 
@@ -356,6 +357,8 @@ model TableObjectUserAccess {
   tableObject   TableObject @relation(fields: [tableObjectId], references: [id])
   user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId, tableAlias], map: "index_table_object_user_accesses_on_user_id_and_table_alias")
+  @@index([tableObjectId, userId], map: "index_table_object_user_accesses_on_table_object_id_and_user_id")
   @@map("table_object_user_accesses")
 }
 
@@ -377,6 +380,7 @@ model TableObject {
   user                    User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   orders                  Order[]
 
+  @@index([tableId, userId], map: "index_table_objects_on_table_id_and_user_id")
   @@map("table_objects")
 }
 
@@ -387,6 +391,7 @@ model TablePropertyType {
   dataType Int?    @default(0) @map("data_type")
   table    Table   @relation(fields: [tableId], references: [id])
 
+  @@index([tableId, name], map: "index_table_property_types_on_table_id_and_name")
   @@map("table_property_types")
 }
 

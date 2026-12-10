@@ -1,4 +1,4 @@
-import { expect, it } from "vitest"
+import { expect, it, vi } from "vitest"
 import { businessSuite } from "../helpers/business.js"
 import { developerToken } from "../helpers/fixtures.js"
 const s = businessSuite()
@@ -162,4 +162,40 @@ it("restricts global statistics to the website administrator and app statistics 
 		(await h.execute(aq, { app: Number(t.app.id) }, adminWebsite.token))
 			.errors?.[0].extensions.code
 	).toBe("ACTION_NOT_ALLOWED")
+})
+
+it("loads the properties of all listed table objects in one query", async () => {
+	const { h, t } = s
+	const first = await t.make.object(t.owner.id, t.table.id)
+	const second = await t.make.object(t.owner.id, t.table.id)
+	const empty = await t.make.object(t.owner.id, t.table.id)
+	await h.prisma.tableObjectProperty.createMany({
+		data: [
+			{ tableObjectId: first.id, name: "title", value: "First" },
+			{ tableObjectId: second.id, name: "title", value: "Second" },
+			{ tableObjectId: second.id, name: "page", value: "7" }
+		]
+	})
+	const findMany = vi.spyOn(h.prisma.tableObjectProperty, "findMany")
+	const r = await h.execute(
+		`query($name: String!) {
+		retrieveTable(name: $name) { tableObjects(limit: 10) { items { uuid properties } } }
+	}`,
+		{ name: t.table.name },
+		t.session.token
+	)
+	expect(r.errors).toBeUndefined()
+	expect(findMany).toHaveBeenCalledTimes(1)
+	findMany.mockRestore()
+	const table = r.data.retrieveTable as {
+		tableObjects: { items: { uuid: string; properties: object }[] }
+	}
+	const properties = Object.fromEntries(
+		table.tableObjects.items.map(i => [i.uuid, i.properties])
+	)
+	expect(properties).toEqual({
+		[first.uuid]: { title: "First" },
+		[second.uuid]: { title: "Second", page: "7" },
+		[empty.uuid]: {}
+	})
 })

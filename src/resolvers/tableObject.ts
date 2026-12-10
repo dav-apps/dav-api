@@ -7,6 +7,7 @@ import {
 import { ResolverContext, List } from "../types.js"
 import { apiErrors } from "../errors.js"
 import { extPropertyName, sizePropertyName } from "../constants.js"
+import { tableObjectPropertiesLoader } from "../utils/tableObjectProperties.js"
 import {
 	throwApiError,
 	getDevByAuthToken,
@@ -583,5 +584,5 @@ export async function properties(
 	args: {},
 	context: ResolverContext
 ): Promise<{ [key: string]: string | number | boolean }> {
-	return await getPropertiesOfTableObject(context.prisma, tableObject.id)
+	return await tableObjectPropertiesLoader(context).load(tableObject.id)
 }

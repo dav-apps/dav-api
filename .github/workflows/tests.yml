@@ -27,7 +27,7 @@ jobs:
            run: npm run typecheck
          - name: Unit, HTTP and adapter tests with coverage
            run: npm run test:coverage
-         - name: Start isolated PostgreSQL and Redis
+         - name: Start isolated PostgreSQL
            run: npm run test:services:up
          - name: Integration tests
            run: npm run test:integration

@@ -6,7 +6,6 @@ process.env.ENV = "test"
 process.env.DAV_APPS_APP_ID = "1"
 for (const key of [
 	"DATABASE_URL",
-	"REDIS_URL",
 	"STRIPE_SECRET_KEY",
 	"STRIPE_WEBHOOKS_SECRET",
 	"RESEND_API_KEY",

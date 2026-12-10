@@ -4,7 +4,6 @@ import {
 	getSessionFromToken,
 	throwEndpointError,
 	handleEndpointError,
-	saveTableObjectInRedis,
 	getTotalStorageOfUser,
 	updateTableObjectEtag,
 	updateTableEtag,
@@ -27,7 +26,7 @@ export async function uploadTableObjectFile(
 	res: Response,
 	dependencies: AppDependencies
 ) {
-	const { prisma, redis, files } = dependencies
+	const { prisma, files } = dependencies
 	try {
 		const uuid = req.params.uuid
 		const accessToken = req.headers.authorization?.replace("Bearer ", "")
@@ -227,8 +226,6 @@ export async function uploadTableObjectFile(
 			},
 			{ maxWait: 5000, timeout: 30000 }
 		)
-		// Publish cache changes only after the database transaction commits.
-		await saveTableObjectInRedis(prisma, redis, result.tableObject)
 		res.status(200).json(result.body)
 	} catch (error) {
 		console.error("Error in uploadTableObjectFile:", error)

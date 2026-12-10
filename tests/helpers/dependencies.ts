@@ -14,7 +14,6 @@ export function createTestDependencies() {
 		tableObject: { findFirst: vi.fn(unexpected) },
 		tableObjectUserAccess: { findFirst: vi.fn(unexpected) }
 	}
-	const redis = { connect: vi.fn(unexpected), quit: vi.fn(unexpected) }
 	const files = {
 		check: vi.fn(unexpected),
 		upload: vi.fn(unexpected),
@@ -23,7 +22,6 @@ export function createTestDependencies() {
 	}
 	const dependencies: AppDependencies = {
 		prisma: prisma as unknown as AppDependencies["prisma"],
-		redis: redis as unknown as AppDependencies["redis"],
 		stripe: {} as AppDependencies["stripe"],
 		resend: {
 			emails: { send: vi.fn(unexpected) }
@@ -33,5 +31,5 @@ export function createTestDependencies() {
 		profileImageHttp: { request: vi.fn(unexpected) },
 		stripeWebhookSecret: "whsec_test"
 	}
-	return { dependencies, prisma, redis, files }
+	return { dependencies, prisma, files }
 }

@@ -61,14 +61,13 @@ it.each([
 	["delete", "other-user"],
 	["delete", "other-app"]
 ])(
-	"rejects %s by %s without database, cache or file changes",
+	"rejects %s by %s without database or file changes",
 	async (operation, scenario) => {
 		const object = await tenants.make.object(
 			tenants.owner.id,
 			tenants.table.id,
 			{ file: true, etag: "original" }
 		)
-		await harness.redis.set(`table_object:${object.uuid}`, "original-cache")
 		const users = await harness.prisma.user.findMany({
 			orderBy: { id: "asc" }
 		})
@@ -96,15 +95,12 @@ it.each([
 		expect(
 			await harness.prisma.user.findMany({ orderBy: { id: "asc" } })
 		).toEqual(users)
-		expect(await harness.redis.get(`table_object:${object.uuid}`)).toBe(
-			"original-cache"
-		)
 		expect(harness.files.remove).not.toHaveBeenCalled()
 		expect(harness.files.upload).not.toHaveBeenCalled()
 	}
 )
 
-it("rejects creation in another app without leaving rows or cache entries", async () => {
+it("rejects creation in another app without leaving rows", async () => {
 	const result = await harness.execute(
 		'mutation($table: Int!) { createTableObject(tableId: $table, properties: {title: "Test"}) { uuid } }',
 		{ table: Number(tenants.foreignTable.id) },
@@ -114,7 +110,6 @@ it("rejects creation in another app without leaving rows or cache entries", asyn
 	expect(await harness.prisma.tableObject.count()).toBe(0)
 	expect(await harness.prisma.tableObjectProperty.count()).toBe(0)
 	expect(await harness.prisma.tableEtag.count()).toBe(0)
-	expect(await harness.redis.dbSize()).toBe(0)
 })
 
 it("honours an existing read grant and table alias without allowing writes", async () => {

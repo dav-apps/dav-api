@@ -9,7 +9,6 @@ function tasks(
 	return {
 		jobs: createTasks({
 			prisma: s.h.prisma,
-			redis: s.h.redis,
 			webPush: { sendNotification }
 		}),
 		sendNotification

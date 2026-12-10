@@ -4,7 +4,6 @@ import { Response } from "express"
 import { GraphQLError } from "graphql"
 import { DateTime, DurationLike } from "luxon"
 import Stripe from "stripe"
-import type { RedisClient } from "./redis.js"
 import { ApiError } from "./types.js"
 import { apiErrors } from "./errors.js"
 import {
@@ -199,96 +198,6 @@ export async function getPropertiesOfTableObject(
 	return result
 }
 
-export async function saveTableObjectInRedis(
-	prisma: PrismaClient | Prisma.TransactionClient,
-	redis: RedisClient,
-	obj: TableObject
-) {
-	try {
-		let objData = {
-			id: obj.id,
-			user_id: obj.userId,
-			table_id: obj.tableId,
-			file: obj.file,
-			etag: obj.etag,
-			properties: {} as Record<string, string | number | boolean>
-		}
-
-		// Find the existing properties
-		const propertyKeys = new Set(
-			await redis.keys(
-				`table_object_property:${obj.userId}:${obj.tableId}:${obj.uuid}:*`
-			)
-		)
-
-		let tableObjectProperties = await prisma.tableObjectProperty.findMany({
-			where: { tableObjectId: obj.id }
-		})
-
-		for (let prop of tableObjectProperties) {
-			let propType = await prisma.tablePropertyType.findFirst({
-				where: { tableId: obj.tableId, name: prop.name }
-			})
-
-			let type = 0
-
-			if (propType != null) {
-				type = propType.dataType
-			}
-
-			let value: any = prop.value
-
-			if (type == 1) {
-				value = value == "true"
-			} else if (type == 2 || type == 3) {
-				value = Number(value)
-			}
-
-			objData.properties[prop.name] = value
-
-			// Save the property
-			let key = `table_object_property:${obj.userId}:${obj.tableId}:${obj.uuid}:${prop.name}:${type}`
-			await redis.set(key, String(value))
-			propertyKeys.delete(key)
-		}
-
-		await redis.set(`table_object:${obj.uuid}`, JSON.stringify(objData))
-
-		// Remove old properties
-		for (let key of propertyKeys) {
-			await redis.del(key)
-		}
-	} catch (error) {
-		// Create a new RedisTableObjectOperation
-		await prisma.redisTableObjectOperation.create({
-			data: { tableObjectUuid: obj.uuid, operation: "save" }
-		})
-	}
-}
-
-export async function removeTableObjectFromRedis(
-	prisma: PrismaClient,
-	redis: RedisClient,
-	tableObject: TableObject
-) {
-	try {
-		await redis.del(`table_object:${tableObject.uuid}`)
-
-		let propertyKeys = await redis.keys(
-			`table_object_property:${tableObject.userId}:${tableObject.tableId}:${tableObject.uuid}:*`
-		)
-
-		for (let key of propertyKeys) {
-			await redis.del(key)
-		}
-	} catch (error) {
-		// Create a new RedisTableObjectOperation
-		await prisma.redisTableObjectOperation.create({
-			data: { tableObjectUuid: tableObject.uuid, operation: "delete" }
-		})
-	}
-}
-
 export async function updateAppUser(
 	prisma: PrismaClient | Prisma.TransactionClient,
 	userId: bigint,
@@ -394,7 +303,7 @@ export async function updateTableObjectEtag(
 			etag
 		}
 	})
-	// Callers reuse this object for Redis and the GraphQL response.
+	// Callers reuse this object for the GraphQL response.
 	tableObject.etag = etag
 
 	return etag

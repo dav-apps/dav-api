@@ -17,7 +17,7 @@ afterEach(async () => {
 
 describe("application factory", () => {
 	it("creates a working schema without listening or managing injected clients", async () => {
-		const { dependencies, prisma, redis } = createTestDependencies()
+		const { dependencies, prisma } = createTestDependencies()
 		const { server, httpServer } = await start(dependencies)
 		expect(httpServer.listening).toBe(false)
 		const result = await server.executeOperation({ query: "{ __typename }" })
@@ -28,9 +28,7 @@ describe("application factory", () => {
 		expect(result.body.singleResult.data).toEqual({ __typename: "Query" })
 		await server.stop()
 		expect(prisma.$connect).not.toHaveBeenCalled()
-		expect(redis.connect).not.toHaveBeenCalled()
 		expect(prisma.$disconnect).not.toHaveBeenCalled()
-		expect(redis.quit).not.toHaveBeenCalled()
 	})
 
 	it("passes HTTP authorization to the real resolvers and isolates app dependencies", async () => {

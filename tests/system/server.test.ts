@@ -7,10 +7,7 @@ import Stripe from "stripe"
 import request from "supertest"
 import { createIntegrationApp } from "../helpers/integration.js"
 import { seedTenants } from "../helpers/fixtures.js"
-import {
-	getTestDatabaseUrl,
-	getTestRedisUrl
-} from "../../scripts/test-services.mjs"
+import { getTestDatabaseUrl } from "../../scripts/test-services.mjs"
 
 const root = fileURLToPath(new URL("../../", import.meta.url))
 let h: Awaited<ReturnType<typeof createIntegrationApp>>
@@ -40,7 +37,6 @@ function launch(overrides: Record<string, string> = {}): ServerProcess {
 				HOST: "127.0.0.1",
 				PORT: "0",
 				DATABASE_URL: getTestDatabaseUrl(),
-				REDIS_URL: getTestRedisUrl(),
 				DAV_APPS_APP_ID: "1",
 				STRIPE_SECRET_KEY: "sk_test_placeholder",
 				STRIPE_WEBHOOKS_SECRET: "whsec_test",
@@ -137,7 +133,7 @@ afterAll(async () => {
 	await h?.close()
 })
 
-it("serves the compiled API with real PostgreSQL/Redis, raw routes and authentication", async () => {
+it("serves the compiled API with real PostgreSQL, raw routes and authentication", async () => {
 	const running = launch()
 	const url = await running.ready()
 	const anonymous = await request(url)
@@ -159,11 +155,11 @@ it("serves the compiled API with real PostgreSQL/Redis, raw routes and authentic
 		await h.prisma.tableObject.findUnique({ where: { uuid } })
 	).toMatchObject({ etag, userId: t.owner.id })
 	expect(
-		JSON.parse(String(await h.redis.get(`table_object:${uuid}`)))
-	).toMatchObject({
-		etag,
-		properties: { title: "Smoke" }
-	})
+		await h.prisma.tableObjectProperty.findMany({
+			where: { tableObject: { uuid } },
+			select: { name: true, value: true }
+		})
+	).toEqual([{ name: "title", value: "Smoke" }])
 	await request(url)
 		.put("/user/profileImage")
 		.set("Content-Type", "image/png")

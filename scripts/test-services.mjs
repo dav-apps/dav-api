@@ -18,20 +18,3 @@ export function getTestDatabaseUrl(value = process.env.TEST_DATABASE_URL) {
 		)
 	return url.toString()
 }
-
-export function getTestRedisUrl(value = process.env.TEST_REDIS_URL) {
-	const url = new URL(value ?? "redis://:dav_test@127.0.0.1:56381/14")
-	if (
-		url.protocol !== "redis:" ||
-		!localHosts.includes(url.hostname) ||
-		url.username !== "" ||
-		url.password !== "dav_test" ||
-		url.pathname !== "/14" ||
-		url.search ||
-		url.hash
-	)
-		throw new Error(
-			"Tests require local Redis database 14 with the dav_test password, without URL parameters."
-		)
-	return url.toString()
-}

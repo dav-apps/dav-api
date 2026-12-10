@@ -7,14 +7,13 @@ import {
 import { ResolverContext, List } from "../types.js"
 import { apiErrors } from "../errors.js"
 import { extPropertyName, sizePropertyName } from "../constants.js"
+import { tableObjectPropertiesLoader } from "../utils/tableObjectProperties.js"
 import {
 	throwApiError,
 	getDevByAuthToken,
 	getSessionFromToken,
 	throwValidationError,
 	getPropertiesOfTableObject,
-	saveTableObjectInRedis,
-	removeTableObjectFromRedis,
 	updateAppUser,
 	updateTableObjectEtag,
 	updateTableEtag,
@@ -285,9 +284,6 @@ export async function createTableObject(
 	// Update the etag of the table object
 	await updateTableObjectEtag(context.prisma, tableObject)
 
-	// Save the table object in redis
-	await saveTableObjectInRedis(context.prisma, context.redis, tableObject)
-
 	// Save that the user was active
 	await context.prisma.user.update({
 		where: { id: session.userId },
@@ -459,9 +455,6 @@ export async function updateTableObject(
 	// Update the etag of the table object
 	await updateTableObjectEtag(context.prisma, tableObject)
 
-	// Save the table object in redis
-	await saveTableObjectInRedis(context.prisma, context.redis, tableObject)
-
 	// Save that the user was active
 	await context.prisma.user.update({
 		where: { id: session.userId },
@@ -546,7 +539,6 @@ export async function deleteTableObject(
 		},
 		{ maxWait: 5000, timeout: 30000 }
 	)
-	await removeTableObjectFromRedis(context.prisma, context.redis, deleted)
 	return deleted
 }
 
@@ -583,5 +575,5 @@ export async function properties(
 	args: {},
 	context: ResolverContext
 ): Promise<{ [key: string]: string | number | boolean }> {
-	return await getPropertiesOfTableObject(context.prisma, tableObject.id)
+	return await tableObjectPropertiesLoader(context).load(tableObject.id)
 }

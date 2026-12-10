@@ -1,12 +1,8 @@
 import { PrismaClient, createPrismaClient } from "../../src/prisma.js"
-import { createRedisClient } from "../../src/redis.js"
 import { createApp } from "../../src/app.js"
 import { createTestDependencies } from "./dependencies.js"
 import type { AppDependencies } from "../../src/appDependencies.js"
-import {
-	getTestDatabaseUrl,
-	getTestRedisUrl
-} from "../../scripts/test-services.mjs"
+import { getTestDatabaseUrl } from "../../scripts/test-services.mjs"
 
 // Mirrors what $use exposed: the model and operation of a query plus its
 // arguments. Throwing from an interceptor fails that query.
@@ -19,9 +15,7 @@ export type QueryInterceptor = (operation: {
 export async function createIntegrationApp(
 	overrides: Partial<AppDependencies> = {}
 ) {
-	// Resolve and validate both URLs before opening either connection.
 	const databaseUrl = getTestDatabaseUrl()
-	const redisUrl = getTestRedisUrl()
 	// Prisma 6 removed $use. A query extension is the supported replacement and,
 	// unlike wrapping a delegate method, it also covers queries a $transaction
 	// callback issues through its own client.
@@ -44,20 +38,13 @@ export async function createIntegrationApp(
 		interceptors.add(interceptor)
 		return () => interceptors.delete(interceptor)
 	}
-	const redis = createRedisClient({
-		url: redisUrl,
-		socket: { reconnectStrategy: false, connectTimeout: 3000 }
-	})
-	redis.on("error", () => {}) // Command/connect promises still reject.
 	const doubles = createTestDependencies()
-	const dependencies = { ...doubles.dependencies, ...overrides, prisma, redis }
+	const dependencies = { ...doubles.dependencies, ...overrides, prisma }
 	let application: Awaited<ReturnType<typeof createApp>>
 	try {
 		await prisma.$connect()
-		await redis.connect()
 		application = await createApp(dependencies)
 	} catch (error) {
-		if (redis.isOpen) await redis.disconnect()
 		await prisma.$disconnect()
 		throw error
 	}
@@ -75,10 +62,9 @@ export async function createIntegrationApp(
 			throw new Error("Refusing to reset a non-test database")
 		}
 		await prisma.$executeRaw`TRUNCATE TABLE public.users, public.devs, public.apps,
-			public.tables, public.redis_table_object_operations, public.user_snapshots,
+			public.tables, public.user_snapshots,
 			public.webhook_events, public.webhook_effects
 			RESTART IDENTITY CASCADE`
-		await redis.flushDb()
 	}
 
 	async function execute(
@@ -92,7 +78,6 @@ export async function createIntegrationApp(
 				contextValue: {
 					...dependencies,
 					prisma,
-					redis,
 					authorization
 				}
 			}
@@ -106,17 +91,12 @@ export async function createIntegrationApp(
 		try {
 			await application.server.stop()
 		} finally {
-			try {
-				if (redis.isOpen) await redis.quit()
-			} finally {
-				await prisma.$disconnect()
-			}
+			await prisma.$disconnect()
 		}
 	}
 	return {
 		...application,
 		prisma,
-		redis,
 		files: doubles.files,
 		dependencies,
 		intercept,

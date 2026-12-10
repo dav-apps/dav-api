@@ -32,7 +32,6 @@ it("rolls back upload metadata and quota when a database operation fails after r
 			(await h.prisma.user.findUnique({ where: { id: t.owner.id } }))
 				.usedStorage
 		).toBe(0n)
-		expect(await h.redis.dbSize()).toBe(0)
 	} finally {
 		fail = false
 		stopIntercepting()
@@ -48,10 +47,9 @@ it("rejects invalid file extensions before creating an object", async () => {
 	)
 	expect(r.errors?.[0].extensions.code).toBe("VALIDATION_FAILED")
 	expect(await h.prisma.tableObject.count()).toBe(0)
-	expect(await h.redis.dbSize()).toBe(0)
 })
 
-it("releases storage and removes metadata and cache when deleting a file", async () => {
+it("releases storage and removes metadata when deleting a file", async () => {
 	const { h, t } = s
 	const object = await t.make.object(t.owner.id, t.table.id, { file: true })
 	await h.prisma.appUser.create({
@@ -78,7 +76,6 @@ it("releases storage and removes metadata and cache when deleting a file", async
 	).toBe(0n)
 	expect((await h.prisma.appUser.findFirst()).usedStorage).toBe(0n)
 	expect(await h.prisma.tableObjectProperty.count()).toBe(0)
-	expect(await h.redis.dbSize()).toBe(0)
 })
 const png = Buffer.from(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
@@ -142,18 +139,11 @@ it("uploads and replaces a file using the size delta and updates both storage co
 		expect((await h.prisma.appUser.findFirst()).usedStorage).toBe(
 			BigInt(content.length)
 		)
-		const stored = await h.prisma.tableObject.findUnique({
-			where: { id: object.id }
-		})
-		expect(
-			JSON.parse(String(await h.redis.get(`table_object:${object.uuid}`)))
-				.etag
-		).toBe(stored.etag)
 	}
 })
 
 it.each(["quota", "user", "app", "storage", "anonymous"])(
-	"rejects a %s upload without metadata, quota or cache changes",
+	"rejects a %s upload without metadata or quota changes",
 	async mode => {
 		const { h, t } = s
 		vi.spyOn(console, "error").mockImplementation(() => {})
@@ -197,7 +187,6 @@ it.each(["quota", "user", "app", "storage", "anonymous"])(
 		expect(
 			await h.prisma.user.findUnique({ where: { id: t.owner.id } })
 		).toEqual(before)
-		expect(await h.redis.dbSize()).toBe(0)
 		if (mode !== "storage") expect(h.files.upload).not.toHaveBeenCalled()
 	}
 )

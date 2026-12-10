@@ -15,22 +15,3 @@ services:
          interval: 2s
          timeout: 3s
          retries: 30
-   redis-test:
-      image: redis:7-alpine
-      command:
-         [
-            "redis-server",
-            "--requirepass",
-            "dav_test",
-            "--save",
-            "",
-            "--appendonly",
-            "no"
-         ]
-      ports:
-         - "127.0.0.1:56381:6379"
-      healthcheck:
-         test: ["CMD", "redis-cli", "-a", "dav_test", "ping"]
-         interval: 2s
-         timeout: 3s
-         retries: 30

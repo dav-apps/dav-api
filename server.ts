@@ -1,5 +1,4 @@
 import "dotenv/config"
-import { createRedisClient } from "./src/redis.js"
 import { S3Client } from "@aws-sdk/client-s3"
 import Stripe from "stripe"
 import { Resend } from "resend"
@@ -40,20 +39,6 @@ const s3 = new S3Client({
 	}
 })
 
-let redisDatabase = 2 // production: 1, staging: 2, test: 3
-if (process.env.ENV == "production") redisDatabase = 1
-else if (process.env.ENV == "test") redisDatabase = 3
-
-const redis = createRedisClient({
-	url: process.env.REDIS_URL,
-	// An explicit URL database takes precedence; preserve legacy defaults otherwise.
-	database:
-		process.env.REDIS_URL &&
-		new URL(process.env.REDIS_URL).pathname.length > 1
-			? undefined
-			: redisDatabase
-})
-redis.on("error", err => console.log("Redis Client Error", err))
 const googleClientIds = parseClientIds(process.env.GOOGLE_CLIENT_IDS)
 const appleClientIds = parseClientIds(process.env.APPLE_CLIENT_IDS)
 
@@ -74,10 +59,7 @@ function shutdown(failed = false) {
 			try {
 				await application?.server.stop()
 			} finally {
-				await Promise.all([
-					redis.isOpen ? redis.disconnect() : Promise.resolve(),
-					prisma.$disconnect()
-				])
+				await prisma.$disconnect()
 			}
 		} catch (error) {
 			console.error("Server shutdown failed", error)
@@ -92,10 +74,8 @@ function shutdown(failed = false) {
 
 try {
 	await prisma.$connect()
-	await redis.connect()
 	application = await createApp({
 		prisma,
-		redis,
 		stripe,
 		resend,
 		files: createFileService(s3, getSpacesBucketName()),
@@ -117,7 +97,7 @@ try {
 			process.env.WEBPUSH_PUBLIC_KEY,
 			process.env.WEBPUSH_PRIVATE_KEY
 		)
-		stopTasks = setupTasks({ prisma, redis, webPush })
+		stopTasks = setupTasks({ prisma, webPush })
 	}
 	const { httpServer } = application
 	await new Promise<void>((resolve, reject) => {

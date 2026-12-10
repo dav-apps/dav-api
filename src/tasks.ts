@@ -1,7 +1,7 @@
 import nodeCron from "node-cron"
 import { DateTime } from "luxon"
 import type { TaskDependencies } from "./appDependencies.js"
-import { userWasActive, saveTableObjectInRedis } from "./utils.js"
+import { userWasActive } from "./utils.js"
 import { loginMethod } from "./utils/userIdentities.js"
 import { IdentityProvider } from "./prisma.js"
 
@@ -10,7 +10,6 @@ const timezone = "Etc/UTC"
 export function setupTasks(dependencies: TaskDependencies) {
 	const tasks = createTasks(dependencies)
 	const scheduledTasks = [
-		nodeCron.schedule("0 1 * * *", tasks.updateRedisCaches, { timezone }),
 		nodeCron.schedule("0 0 0 * * *", tasks.createUserSnapshots, { timezone }),
 		nodeCron.schedule("0 0 0 * * *", tasks.createAppUserSnapshots, {
 			timezone
@@ -22,45 +21,7 @@ export function setupTasks(dependencies: TaskDependencies) {
 }
 
 // Jobs can be run directly without configuring VAPID or registering timers.
-export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
-	async function updateRedisCaches() {
-		const operations = await prisma.redisTableObjectOperation.findMany()
-
-		for (let objOperation of operations) {
-			if (objOperation.operation == "delete") {
-				try {
-					// Remove the table object and properties from redis
-					await redis.del(`table_object:${objOperation.tableObjectUuid}`)
-
-					let propertyKeys = await redis.keys(
-						`table_object_property:*:*:${objOperation.tableObjectUuid}:*`
-					)
-
-					for (let key of propertyKeys) {
-						await redis.del(key)
-					}
-
-					await prisma.redisTableObjectOperation.delete({
-						where: { id: objOperation.id }
-					})
-				} catch (error) {}
-			} else {
-				let tableObject = await prisma.tableObject.findFirst({
-					where: { uuid: objOperation.tableObjectUuid }
-				})
-
-				if (tableObject != null) {
-					// Update the table object in redis
-					await saveTableObjectInRedis(prisma, redis, tableObject)
-				}
-
-				await prisma.redisTableObjectOperation.delete({
-					where: { id: objOperation.id }
-				})
-			}
-		}
-	}
-
+export function createTasks({ prisma, webPush }: TaskDependencies) {
 	async function createUserSnapshots() {
 		const users = await prisma.user.findMany({
 			include: {
@@ -341,7 +302,6 @@ export function createTasks({ prisma, redis, webPush }: TaskDependencies) {
 	}
 
 	return {
-		updateRedisCaches,
 		createUserSnapshots,
 		createAppUserSnapshots,
 		deleteSessions,

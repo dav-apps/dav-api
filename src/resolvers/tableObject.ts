@@ -14,8 +14,6 @@ import {
 	getSessionFromToken,
 	throwValidationError,
 	getPropertiesOfTableObject,
-	saveTableObjectInRedis,
-	removeTableObjectFromRedis,
 	updateAppUser,
 	updateTableObjectEtag,
 	updateTableEtag,
@@ -286,9 +284,6 @@ export async function createTableObject(
 	// Update the etag of the table object
 	await updateTableObjectEtag(context.prisma, tableObject)
 
-	// Save the table object in redis
-	await saveTableObjectInRedis(context.prisma, context.redis, tableObject)
-
 	// Save that the user was active
 	await context.prisma.user.update({
 		where: { id: session.userId },
@@ -460,9 +455,6 @@ export async function updateTableObject(
 	// Update the etag of the table object
 	await updateTableObjectEtag(context.prisma, tableObject)
 
-	// Save the table object in redis
-	await saveTableObjectInRedis(context.prisma, context.redis, tableObject)
-
 	// Save that the user was active
 	await context.prisma.user.update({
 		where: { id: session.userId },
@@ -547,7 +539,6 @@ export async function deleteTableObject(
 		},
 		{ maxWait: 5000, timeout: 30000 }
 	)
-	await removeTableObjectFromRedis(context.prisma, context.redis, deleted)
 	return deleted
 }
 

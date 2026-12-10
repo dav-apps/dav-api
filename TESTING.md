@@ -16,9 +16,9 @@ npm test
 
 Der Build generiert zuerst den Prisma-Client; dafür ist keine Datenbankverbindung nötig.
 Die schnellen Tests (`npm test`)
-benötigen weder PostgreSQL noch Redis noch echte Zugangsdaten und laden keine
+benötigen weder PostgreSQL noch echte Zugangsdaten und laden keine
 `.env`. HTTP-Tests öffnen kurzlebige lokale Ports; eine Sandbox muss dies erlauben.
-Nock sperrt ausgehende externe HTTP-Anfragen. PostgreSQL-/Redis-Clients werden
+Nock sperrt ausgehende externe HTTP-Anfragen. PostgreSQL-Clients werden
 in dieser ersten Stufe ausschließlich durch Test-Doubles ersetzt.
 
 ```sh
@@ -38,7 +38,7 @@ Server-Watch, nicht automatisch den neuen Test-Watch.
   Die Factory startet Apollo, verbindet jedoch keine Clients, öffnet keinen Port
   und registriert keine Cronjobs. Sie übernimmt die bestehende globale
   BigInt-JSON-Serialisierung als String.
-- `src/appDependencies.ts`: explizite Abhängigkeiten für Prisma, Redis, Stripe,
+- `src/appDependencies.ts`: explizite Abhängigkeiten für Prisma, Stripe,
   Resend, Dateispeicher und ausgehende Webhook-Requests. Das Stripe-Webhook-Secret
   gehört zur jeweiligen App-Instanz.
 - `src/utils/files.ts`: `createFileService(s3Client, bucket)` kapselt
@@ -48,10 +48,10 @@ Server-Watch, nicht automatisch den neuen Test-Watch.
 - `server.ts`: erstellt und verbindet die produktiven Clients, konfiguriert
   Web Push bei aktiviertem Produktions-Scheduler und öffnet den HTTP-Port.
   SIGTERM/SIGINT stoppen nach erfolgreichem Start zunächst Scheduler und Apollo,
-  dann Prisma, Redis und S3. Der Shutdown ist auf zehn Sekunden begrenzt.
+  dann Prisma und S3. Der Shutdown ist auf zehn Sekunden begrenzt.
   Startfehler nach Client-Erstellung schließen die Ressourcen und liefern Exitcode 1.
 
-Tests müssen `await server.stop()` aufrufen. Selbst erstellte Prisma-, Redis-
+Tests müssen `await server.stop()` aufrufen. Selbst erstellte Prisma-
 und S3-Clients bleiben Eigentum des Aufrufers und müssen von diesem geschlossen
 werden. Die Factory schließt übergebene Clients nicht. Für isolierte Tests
 immer neue Dependencies erzeugen, keine globalen veränderlichen Client-Singletons.
@@ -82,7 +82,7 @@ GraphQL-Tests mit `executeOperation` umgehen die HTTP-Middleware. Header,
 Body-Parser und Routing deshalb über Supertest prüfen. GraphQL-Fehler anhand
 von `errors[].extensions.code` prüfen, nicht allein am HTTP-Status.
 
-## Integrationstests mit PostgreSQL und Redis
+## Integrationstests mit PostgreSQL
 
 Voraussetzung: Docker mit Compose. Nach Installation und Prisma-Generierung:
 
@@ -96,15 +96,14 @@ npm run test:services:down
 aus. Die Testdienste müssen dafür bereits laufen. Sie werden bewusst nicht
 automatisch durch `npm test` gestartet.
 
-Compose verwendet das Projekt `dav-api-tests` und folgende ausschließlich lokale
-Dienste, getrennt von Pocketlib und den Entwicklungsdiensten:
+Compose verwendet das Projekt `dav-api-tests` und folgenden ausschließlich lokalen
+Dienst, getrennt von Pocketlib und den Entwicklungsdiensten:
 
 | Dienst        | Adresse           | Testidentität                               |
 | ------------- | ----------------- | ------------------------------------------- |
 | PostgreSQL 16 | `127.0.0.1:55434` | Datenbank, Benutzer und Passwort `dav_test` |
-| Redis 7       | `127.0.0.1:56381` | Datenbank 14, Passwort `dav_test`           |
 
-PostgreSQL speichert im Container-tmpfs; Redis-Persistenz ist deaktiviert.
+PostgreSQL speichert im Container-tmpfs.
 Es werden keine persistenten Datenvolumes angelegt. Beim Herunterfahren gehen
 die Testdaten verloren. Die PostgreSQL-Hauptversion muss bei der späteren
 Deployment-Abstimmung mit der tatsächlich eingesetzten Version verglichen werden.
@@ -118,30 +117,28 @@ Reset-/Datenverlust-Flags an Prisma übergeben.
 Andere lokale Ports lassen sich explizit angeben:
 
 ```sh
-TEST_DATABASE_URL=postgresql://dav_test:dav_test@127.0.0.1:55435/dav_test TEST_REDIS_URL=redis://:dav_test@127.0.0.1:56382/14 npm run test:integration
+TEST_DATABASE_URL=postgresql://dav_test:dav_test@127.0.0.1:55435/dav_test npm run test:integration
 ```
 
-Erlaubt sind nur Loopback-Hosts mit genau diesen Datenbanknamen, Zugangsdaten
-und der Redis-Datenbank 14, ohne URL-Parameter oder Fragmente. `DATABASE_URL`
-und `REDIS_URL` werden von den Testclients ignoriert. Beide Test-URLs werden
-vor dem Schemaaufbau und erneut vor dem Verbindungsaufbau geprüft.
+Erlaubt sind nur Loopback-Hosts mit genau diesem Datenbanknamen und diesen
+Zugangsdaten, ohne URL-Parameter oder Fragmente. `DATABASE_URL` wird von den
+Testclients ignoriert. Die Test-URL wird vor dem Schemaaufbau und erneut vor dem
+Verbindungsaufbau geprüft.
 
-Diese Dienste müssen ausschließlich für Tests reserviert sein. Vor und nach
+Dieser Dienst muss ausschließlich für Tests reserviert sein. Vor und nach
 jedem Integrationstest werden Benutzer, Entwickler, Apps, Tabellen,
-Redis-Wiederholungsoperationen, Benutzer-Snapshots sowie Webhook-Ereignisse und
+Benutzer-Snapshots sowie Webhook-Ereignisse und
 Webhook-Nebenwirkungen inklusive abhängiger
 Datensätze zurückgesetzt (`TRUNCATE ... RESTART IDENTITY CASCADE`). Vor diesem
 Reset werden zusätzlich der tatsächliche PostgreSQL-Datenbankname und Benutzer
-geprüft. Redis-Datenbank 14 wird vollständig geleert. Keine Entwicklungsdaten
-in diesen Instanzen ablegen.
+geprüft. Keine Entwicklungsdaten in dieser Instanz ablegen.
 
 Dateien laufen sequenziell. Nicht mehrere Testläufe gleichzeitig gegen dieselben
 Dienste starten. Die Fixture-Factories liefern frische Benutzer, Entwickler,
 Apps, Tabellen, Sessions und Objekte; der Reset stellt die für den bestehenden
 Code relevanten IDs 1 (privilegierter Entwickler und Website-App) sicher.
 
-Die Integrationstests verwenden das echte Anwendungsschema, Prisma/PostgreSQL
-und Redis. Dateispeicher, E-Mail-Versand, Stripe und ausgehende Webhooks bleiben
+Die Integrationstests verwenden das echte Anwendungsschema und Prisma/PostgreSQL. Dateispeicher, E-Mail-Versand, Stripe und ausgehende Webhooks bleiben
 kontrolliert ersetzt; für unvorbereitete externe Operationen gibt es keinen
 Fallback auf produktive Clients.
 
@@ -151,16 +148,11 @@ Fallback auf produktive Clients.
   Die Luxon-Uhr wird für Zeitgrenzen kontrolliert, ohne Datenbank-Timer anzuhalten.
 - `permissions.test.ts`: Benutzer-/App-Isolation, verschachtelte Tabellenabfragen,
   vorhandene Lesefreigaben und Aliase, abgelehnte Änderungen ohne Auswirkungen
-  auf Datenbank, Cache oder Dateien. Vergabe und Widerruf werden zusätzlich in
+  auf Datenbank oder Dateien. Vergabe und Widerruf werden zusätzlich in
   `access-flows.test.ts` geprüft.
-- `redis.test.ts`: GraphQL-CRUD mit Property-Typen, BigInt-Serialisierung und
-  konsistenten ETags, entfernte/aktualisierte Schlüssel sowie persistierte
-  Wiederholungen nach einem ausgefallenen Redis-Client und Wiederverbindung.
 
-Die Regressionstests aus Schritt 2 sichern vier behobene Fehler: Session-Löschung wird
-abgewartet; neu berechnete ETags werden auch im zurückgegebenen Objekt aktualisiert;
-Redis-Property-Werte werden als Strings übertragen; beim Abgleich werden nur
-tatsächlich obsolete Property-Schlüssel gelöscht. Dafür sind keine Schemaänderungen
+Die Regressionstests aus Schritt 2 sichern behobene Fehler: Session-Löschung wird
+abgewartet; neu berechnete ETags werden auch im zurückgegebenen Objekt aktualisiert. Dafür sind keine Schemaänderungen
 oder Datenmigrationen erforderlich.
 
 ## Fachliche Teststufe (Schritt 3)
@@ -210,9 +202,8 @@ Notification-Updates und das Löschen gültiger Push-Abonnements bei temporären
 Fehlern aufgedeckt. Diese Fälle sind korrigiert.
 
 Datei-Uploads sperren den Benutzer während Quotenprüfung und Metadatenänderungen
-in PostgreSQL. Die lokalen Änderungen werden gemeinsam committed; Redis wird
-erst danach aktualisiert. Beim Löschen werden Dateidatensatz und Quotenänderung
-ebenfalls gemeinsam committed. Remote-Dateispeicher, PostgreSQL und Redis bilden
+in PostgreSQL. Die lokalen Änderungen werden gemeinsam committed. Beim Löschen werden Dateidatensatz und Quotenänderung
+ebenfalls gemeinsam committed. Remote-Dateispeicher und PostgreSQL bilden
 keine gemeinsame Transaktion: Ein Datenbankfehler nach erfolgreichem Upload kann
 eine bereits hochgeladene Datei zurücklassen. Ein Remote-Löschen kann bei späterem
 Datenbank-Rollback ebenfalls nicht rückgängig gemacht werden; der bestehende
@@ -285,8 +276,8 @@ npm run test:services:down
 validierte Testdatenbank vor und startet `dist/server.js` als echten Node-Prozess.
 Die fünf Systemtests prüfen:
 
-- HTTP/GraphQL-Authentifizierung und eine Mutation mit tatsächlichen PostgreSQL-
-  und Redis-Schreibzugriffen, einschließlich Datenbank 14 und Cache-Inhalt;
+- HTTP/GraphQL-Authentifizierung und eine Mutation mit tatsächlichen
+  PostgreSQL-Schreibzugriffen, einschließlich der gespeicherten Properties;
 - Raw-Upload-Routing und echte Stripe-Signaturen ohne Stripe-Netzwerkzugriffe;
 - sauberen Prozessabschluss mit Exitcode 0 bei SIGTERM und SIGINT;
 - Startabbruch mit Exitcode 1 bei belegtem Port sowie ungültigem `PORT`.
@@ -299,11 +290,6 @@ einen automatisch vergebenen Port (`HOST=127.0.0.1`, `PORT=0`). Zeitlimits,
 Prozessdiagnosen und erzwungenes Beenden im Fehlerfall verhindern verwaiste Tests.
 Die produktive Cron-Ausführung und bereits laufende Jobs während eines Shutdowns
 sind damit nicht Ende-zu-Ende geprüft; Jobfunktionen und Scheduler haben separate Tests.
-
-Eine ausdrücklich in `REDIS_URL` angegebene Datenbank hat beim Serverstart nun
-Vorrang. Ohne Datenbankpfad bleiben die bisherigen ENV-Defaults erhalten:
-Produktion 1, Test 3, sonst 2. Bestehende Deployment-URLs vor dem Rollout darauf
-prüfen, ob ihr Pfad die tatsächlich gewünschte Datenbank angibt.
 
 `.github/workflows/tests.yml` verwendet wie Pocketlib einen Ubuntu-24.04-Runner
 mit Node 24, `npm ci`, Build, Typecheck, schneller Suite mit Coverage,
@@ -322,7 +308,7 @@ kann der Check `test` anschließend als erforderlich eingerichtet werden.
 
 ## Rollout-Checkliste und bewusste Grenzen
 
-1. Zielumgebung, Backup, PostgreSQL-Version und Redis-Datenbankpfad prüfen.
+1. Zielumgebung, Backup und PostgreSQL-Version prüfen.
 2. Die additive SQL-Datei vor der neuen Anwendung ausführen, im freigegebenen
    Deployment-Kontext zum Beispiel mit:
 

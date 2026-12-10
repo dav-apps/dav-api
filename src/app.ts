@@ -20,7 +20,7 @@ declare global {
 // The caller owns the injected clients. Stop Apollo before closing those clients.
 // Creating an app neither connects clients nor listens on a port or starts tasks.
 export async function createApp(dependencies: AppDependencies) {
-	// Preserve the API's existing BigInt representation, including Redis payloads.
+	// Preserve the API's existing BigInt representation.
 	BigInt.prototype.toJSON = function () {
 		return this.toString()
 	}

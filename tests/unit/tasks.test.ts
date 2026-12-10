@@ -23,11 +23,11 @@ it("runs a job directly using its injected database", async () => {
 		...dependencies,
 		prisma: {
 			...dependencies.prisma,
-			redisTableObjectOperation: { findMany }
+			session: { findMany }
 		} as unknown as typeof dependencies.prisma,
 		webPush: { sendNotification: vi.fn() }
 	})
-	await tasks.updateRedisCaches()
+	await tasks.deleteSessions()
 	expect(findMany).toHaveBeenCalledOnce()
 })
 
@@ -41,12 +41,11 @@ it("registers the existing schedules only explicitly and exposes cleanup", () =>
 	const { dependencies } = createTestDependencies()
 	const stopTasks = setupTasks({ ...dependencies, webPush })
 	expect(schedule.mock.calls.map(([expression]) => expression)).toEqual([
-		"0 1 * * *",
 		"0 0 0 * * *",
 		"0 0 0 * * *",
 		"0 3 * * 0",
 		"*/10 * * * *"
 	])
 	stopTasks()
-	expect(stop).toHaveBeenCalledTimes(5)
+	expect(stop).toHaveBeenCalledTimes(4)
 })

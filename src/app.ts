@@ -35,6 +35,10 @@ export async function createApp(dependencies: AppDependencies) {
 	})
 	await server.start()
 
+	app.get("/health", (_req, res) => {
+		res.sendStatus(200)
+	})
+
 	stripeWebhookSetup(app, dependencies)
 	userSetup(app, dependencies)
 	tableObjectSetup(app, dependencies)

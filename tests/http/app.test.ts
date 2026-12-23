@@ -16,6 +16,11 @@ afterEach(async () => {
 })
 
 describe("application factory", () => {
+	it("responds to GET /health without authentication", async () => {
+		const { app } = await start()
+		await request(app).get("/health").expect(200, "OK")
+	})
+
 	it("creates a working schema without listening or managing injected clients", async () => {
 		const { dependencies, prisma } = createTestDependencies()
 		const { server, httpServer } = await start(dependencies)
